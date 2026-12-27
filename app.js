@@ -209,9 +209,9 @@ async function loadZont(offset) {
   try {
     const res = await zontRequest("/api/load_data", {
       headers: { "X-ZONT-Token": cfg.token },
-      body: JSON.stringify({ requests: [{ device_id: Number(cfg.devId), mintime: mintime, maxtime: maxtime, data_types: ["opentherm"] }] })
+      body: JSON.stringify({ requests: [{ device_id: Number(cfg.devId), mintime: mintime, maxtime: maxtime, data_types: ["ot_modulation"] }] })
     });
-    if (!res.ok) throw new Error("ZONT API: " + (res.error_ui || res.error || JSON.stringify(res)));
+    if (!res.ok) throw new Error("ZONT API: " + JSON.stringify(res));
     const devData = res.responses && res.responses[0];
     const otObj = devData && devData.opentherm;
     const modArr = (otObj && otObj.modulation)
