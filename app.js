@@ -129,14 +129,13 @@ function delAcc(id) {
 }
 
 async function zontRequest(path, opts = {}) {
-    const url = ZONT_BASE + "?path=" + encodeURIComponent(path);
-
+  const url = ZONT_BASE + "?path=" + encodeURIComponent(path);
   const headers = Object.assign({ "X-ZONT-Client": ZONT_CLIENT, "Content-Type": "application/json" }, opts.headers || {});
   let r;
   try {
     r = await fetch(url, { method: opts.method || "POST", headers, body: opts.body });
   } catch {
-    throw new Error("Нет связи с сервером-мостом (оператор блокирует workers.dev — включите VPN или перенесите мост на Deno Deploy)");
+    throw new Error("Нет связи с сервером-мостом");
   }
   const txt = await r.text();
   try {
@@ -210,10 +209,11 @@ async function loadZont(offset) {
   try {
     const res = await zontRequest("/api/load_data", {
       headers: { "X-ZONT-Token": cfg.token },
-      body: JSON.stringify({ requests: [{ device_id: cfg.devId, mintime, maxtime, data_types: ["ot_modulation", "thermometers"] }] })
+      body: JSON.stringify({ requests: [{ device_id: cfg.devId, mintime, maxtime, data_types: ["opentherm", "thermometers"] }] })
     });
     const devData = res.responses && res.responses[0];
-    const modArr = (devData && devData.ot_modulation) || [];
+    const otObj = devData && devData.opentherm;
+    const modArr = (otObj && otObj.modulation) || (devData && devData.ot_modulation) || [];
     if (!modArr.length) throw new Error("Нет данных модуляции за выбранный период (проверьте цифровую шину котла)");
     modArr.sort((a, b) => a[0] - b[0]);
 
