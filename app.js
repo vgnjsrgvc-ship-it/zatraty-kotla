@@ -1,5 +1,5 @@
 const ZONT_CLIENT = "ZatratyKotla";
-const ZONT_BASE = "https://zont.online";
+const ZONT_BASE = "https://" + "broken-sound-ffcb.vgnjsrgvc.workers.dev";
 let curTab = 0, curOffset = 0, lastResult = null, scrBitmap = null;
 
 const $ = id => document.getElementById(id);
