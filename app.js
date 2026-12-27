@@ -183,6 +183,22 @@ async function connectZont() {
     $("btnLogin").disabled = false; $("btnLogin").textContent = "Войти";
   }
 }
+async function fetchLiveMod(token, devId, fallback) {
+  try {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const res = await zontRequest("/api/load_data", {
+      headers: { "X-ZONT-Token": token },
+      body: JSON.stringify({ requests: [{ device_id: Number(devId), mintime: nowSec - 900, maxtime: nowSec, data_types: ["thermostat_work"] }] })
+    });
+    const tw = res.responses && res.responses[0] && res.responses[0].thermostat_work;
+    const arr = (tw && tw.ot && tw.ot.rml) || (tw && tw.boiler_work_time) || [];
+    if (!arr.length) return fallback;
+    return Math.max(0, Math.min(100, arr[arr.length - 1][1]));
+  } catch {
+    return fallback;
+  }
+}
+
 async function loadZont(offset) {
   if (!cfg.token || !cfg.devId) { openAccountModal(); return; }
   const kw = num(cfg.kw);
@@ -197,31 +213,46 @@ async function loadZont(offset) {
   $("onlineErr").classList.add("hidden");
   $("btnP0").textContent = offset === 0 ? "Загрузка данных..." : "↻ Сегодня (с 00:00)";
 
-  const now = Math.floor(Date.now() / 1000);
-  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
-  const t0 = Math.floor(d0.getTime() / 1000);
-  let mintime = t0, maxtime = now, label = "Сегодня (с 00:00)";
-  if (offset === 1) { mintime = t0 - 86400; maxtime = t0; label = "За вчерашние сутки (24 ч)"; $("inDate").value = fmtDate(new Date((t0 - 43200) * 1000)); }
-  else if (offset === 2) { mintime = now - 7 * 86400; label = "За последние 7 дней"; $("inDate").value = "За неделю"; }
-  else if (offset === 3) { const m0 = new Date(d0.getFullYear(), d0.getMonth(), 1); mintime = Math.floor(m0.getTime() / 1000); label = "С начала месяца"; $("inDate").value = "С начала месяца"; }
-  else { $("inDate").value = fmtDate(new Date()); }
+  const cNow = new Date();
+  const nowSec = Math.floor(cNow.getTime() / 1000);
+  const d0 = new Date(cNow.getFullYear(), cNow.getMonth(), cNow.getDate(), 0, 0, 0, 0);
+  if (offset === 1) d0.setDate(d0.getDate() - 1);
+  else if (offset === 2) d0.setDate(d0.getDate() - 6);
+  else if (offset === 3) d0.setDate(1);
+
+  const startSec = Math.floor(d0.getTime() / 1000);
+  const endSec = offset === 1 ? startSec + 86399 : nowSec;
+  const pad = n => String(n).padStart(2, "0");
+  let label = `Сегодня с 00:00 до ${pad(cNow.getHours())}:${pad(cNow.getMinutes())}`;
+  if (offset === 1) { label = "За прошедшие сутки (24 ч)"; $("inDate").value = fmtDate(d0); }
+  else if (offset === 2) { label = "За последние 7 дней (Неделя)"; $("inDate").value = "За неделю"; }
+  else if (offset === 3) { label = `С начала месяца по ${pad(cNow.getDate())}.${pad(cNow.getMonth() + 1)}`; $("inDate").value = "С начала месяца"; }
+  else { $("inDate").value = fmtDate(cNow); }
 
   try {
     const res = await zontRequest("/api/load_data", {
       headers: { "X-ZONT-Token": cfg.token },
-      body: JSON.stringify({ requests: [{ device_id: Number(cfg.devId), mintime: mintime, maxtime: maxtime, data_types: ["ot_modulation"] }] })
+      body: JSON.stringify({ requests: [{ device_id: Number(cfg.devId), mintime: startSec, maxtime: endSec, data_types: ["thermostat_work"] }] })
     });
-    if (!res.ok) throw new Error("ZONT API: " + JSON.stringify(res));
+    if (!res.ok) throw new Error(res.error_ui || res.error || "Ошибка сервера ZONT");
     const devData = res.responses && res.responses[0];
-    const otObj = devData && devData.opentherm;
-    const modArr = (otObj && otObj.modulation)
-      || (otObj && otObj.data && otObj.data.modulation)
-      || (devData && devData.ot_modulation)
-      || [];
-    if (!modArr.length) {
-      throw new Error("Ответ ZONT: " + JSON.stringify(res).slice(0, 180));
+    if (!devData) throw new Error("Нет данных за выбранный период");
+    const tw = devData.thermostat_work;
+    if (!tw) throw new Error("Данные работы котла не найдены");
+    const pts = (tw.ot && tw.ot.rml) || tw.boiler_work_time;
+    if (!pts || !pts.length) throw new Error("График модуляции не найден в архиве (проверьте цифровую шину)");
+
+    const absTimes = new Array(pts.length);
+    const vals = new Array(pts.length);
+    let curTime = startSec, maxM = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const rawT = pts[i][0];
+      curTime = rawT > 1000000000 ? rawT : curTime + Math.abs(rawT);
+      absTimes[i] = curTime;
+      const v = Math.max(0, Math.min(100, pts[i][1] || 0));
+      vals[i] = v;
+      if (v > maxM) maxM = v;
     }
-    modArr.sort((a, b) => a[0] - b[0]);
 
     const kpd = num(cfg.kpd) || 1.0;
     const sTar = optNum(cfg.sTar);
@@ -229,25 +260,27 @@ async function loadZont(offset) {
     const dTar = isSingle ? sTar : num(cfg.dTar);
     const nTar = isSingle ? sTar : num(cfg.nTar);
 
-    let dKwh = 0, nKwh = 0, sumM = 0, sumDt = 0, maxM = 0;
-    for (let i = 0; i < modArr.length; i++) {
-      const t = modArr[i][0], val = Math.max(0, Math.min(100, modArr[i][1]));
-      if (val > maxM) maxM = val;
-      const nextT = i < modArr.length - 1 ? modArr[i + 1][0] : Math.min(maxtime, t + 60);
-      const dt = Math.max(1, Math.min(600, nextT - t));
-      const e = (val / 100) * kw * kpd * (dt / 3600);
-      const hr = new Date(t * 1000).getHours();
-      if (hr >= 7 && hr < 23) dKwh += e; else nKwh += e;
-      sumM += val * dt; sumDt += dt;
+    let dKwh = 0, nKwh = 0, sumM = 0, sumDt = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const t1 = absTimes[i];
+      const t2 = i + 1 < pts.length ? absTimes[i + 1] : endSec;
+      const dt = Math.max(1, Math.min(3600, t2 - t1));
+      const pct = vals[i];
+      const e = kw * (pct / 100) * (dt / 3600) * kpd;
+      const hr = new Date(t1 * 1000).getHours();
+      if (hr >= 7 && hr <= 22) dKwh += e; else nKwh += e;
+      sumM += pct * dt; sumDt += dt;
     }
-    const liveM = modArr[modArr.length - 1][1];
+
+    const lastVal = vals[pts.length - 1];
+    const liveM = offset === 0 ? lastVal : await fetchLiveMod(cfg.token, cfg.devId, lastVal);
     const badge = $("liveBadge"); badge.classList.remove("hidden");
     badge.textContent = `Модуляция: ${Math.round(liveM)}%`;
     badge.className = liveM > 0.5 ? "badge burn" : "badge";
 
     let forecast = null;
     if (offset === 3 && sumDt > 3600) {
-      const daysInMonth = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate();
+      const daysInMonth = new Date(cNow.getFullYear(), cNow.getMonth() + 1, 0).getDate();
       forecast = ((dKwh * dTar + nKwh * nTar) / (sumDt / 86400)) * daysInMonth;
     }
 
@@ -259,7 +292,6 @@ async function loadZont(offset) {
     $("btnP0").textContent = "↻ Сегодня (с 00:00)";
   }
 }
-
 function renderResult(r) {
   $("resCard").classList.remove("hidden");
   $("resTitle").textContent = r.label;
