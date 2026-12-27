@@ -126,16 +126,22 @@ function delAcc(id) {
   }
   renderAccountsList();
 }
+
 async function zontRequest(path, opts = {}) {
   const url = ZONT_BASE + path;
   const headers = Object.assign({ "X-ZONT-Client": ZONT_CLIENT, "Content-Type": "application/json" }, opts.headers || {});
+  let r;
   try {
-    const r = await fetch(url, { method: opts.method || "POST", headers, body: opts.body });
-    if (r.ok || r.status === 401 || r.status === 403) return await r.json();
-  } catch {}
-  const proxyUrl = "https://corsproxy.io?" + encodeURIComponent(url);
-  const r2 = await fetch(proxyUrl, { method: opts.method || "POST", headers, body: opts.body });
-  return await r2.json();
+    r = await fetch(url, { method: opts.method || "POST", headers, body: opts.body });
+  } catch {
+    throw new Error("Нет связи с сервером-мостом (оператор блокирует workers.dev — включите VPN или перенесите мост на Deno Deploy)");
+  }
+  const txt = await r.text();
+  try {
+    return JSON.parse(txt);
+  } catch {
+    throw new Error("Ошибка ответа сервера (" + r.status + ")");
+  }
 }
 
 async function connectZont() {
@@ -176,7 +182,6 @@ async function connectZont() {
     $("btnLogin").disabled = false; $("btnLogin").textContent = "Войти";
   }
 }
-
 async function loadZont(offset) {
   if (!cfg.token || !cfg.devId) { openAccountModal(); return; }
   const kw = num(cfg.kw);
@@ -246,6 +251,7 @@ async function loadZont(offset) {
     $("btnP0").textContent = "↻ Сегодня (с 00:00)";
   }
 }
+
 function renderResult(r) {
   $("resCard").classList.remove("hidden");
   $("resTitle").textContent = r.label;
