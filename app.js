@@ -129,7 +129,8 @@ function delAcc(id) {
 }
 
 async function zontRequest(path, opts = {}) {
-  const url = ZONT_BASE + path;
+    const url = ZONT_BASE + "?path=" + encodeURIComponent(path);
+
   const headers = Object.assign({ "X-ZONT-Client": ZONT_CLIENT, "Content-Type": "application/json" }, opts.headers || {});
   let r;
   try {
