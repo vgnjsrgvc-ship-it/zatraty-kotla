@@ -209,12 +209,19 @@ async function loadZont(offset) {
   try {
     const res = await zontRequest("/api/load_data", {
       headers: { "X-ZONT-Token": cfg.token },
-      body: JSON.stringify({ requests: [{ device_id: cfg.devId, mintime, maxtime, data_types: ["opentherm", "thermometers"] }] })
+      body: JSON.stringify({ requests: [{ device_id: cfg.devId, mintime, maxtime, data_types: ["opentherm", "ot_boiler", "thermometers"] }] })
     });
     const devData = res.responses && res.responses[0];
-    const otObj = devData && devData.opentherm;
-    const modArr = (otObj && otObj.modulation) || (devData && devData.ot_modulation) || [];
-    if (!modArr.length) throw new Error("Нет данных модуляции за выбранный период (проверьте цифровую шину котла)");
+    const otObj = devData && (devData.opentherm || devData.ot_boiler);
+    const modArr = (otObj && otObj.modulation)
+      || (otObj && otObj.data && otObj.data.modulation)
+      || (devData && devData.ot_modulation)
+      || [];
+    if (!modArr.length) {
+      const keys = devData ? Object.keys(devData).join(", ") : "пусто";
+      const otKeys = otObj && typeof otObj === "object" ? Object.keys(otObj).join(", ") : "";
+      throw new Error("Нет данных модуляции (ключи: " + keys + (otKeys ? " / ot: " + otKeys : "") + ")");
+    }
     modArr.sort((a, b) => a[0] - b[0]);
 
     const kpd = num(cfg.kpd) || 1.0;
