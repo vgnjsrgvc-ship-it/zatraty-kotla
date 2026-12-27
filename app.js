@@ -211,6 +211,7 @@ async function loadZont(offset) {
       headers: { "X-ZONT-Token": cfg.token },
       body: JSON.stringify({ requests: [{ device_id: cfg.devId, mintime, maxtime, data_types: ["opentherm", "ot_boiler", "thermometers"] }] })
     });
+    if (!res.ok) throw new Error("ZONT API: " + (res.error_ui || res.error || JSON.stringify(res)));
     const devData = res.responses && res.responses[0];
     const otObj = devData && (devData.opentherm || devData.ot_boiler);
     const modArr = (otObj && otObj.modulation)
@@ -218,9 +219,7 @@ async function loadZont(offset) {
       || (devData && devData.ot_modulation)
       || [];
     if (!modArr.length) {
-      const keys = devData ? Object.keys(devData).join(", ") : "пусто";
-      const otKeys = otObj && typeof otObj === "object" ? Object.keys(otObj).join(", ") : "";
-      throw new Error("Нет данных модуляции (ключи: " + keys + (otKeys ? " / ot: " + otKeys : "") + ")");
+      throw new Error("Ответ ZONT: " + JSON.stringify(res).slice(0, 180));
     }
     modArr.sort((a, b) => a[0] - b[0]);
 
