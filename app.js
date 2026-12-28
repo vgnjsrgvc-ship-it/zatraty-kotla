@@ -1,5 +1,5 @@
 const ZONT_CLIENT = "ZatratyKotla";
-const ZONT_BASE = "https://" + "functions.yandexcloud.net/d4ej16nqat8r9d9ac14c?version-id=d4e287mukdepvec2oj4j";
+const ZONT_BASE = "/api/zont";
 
 let curTab = 0, curOffset = 0, lastResult = null, scrBitmap = null;
 
@@ -129,14 +129,11 @@ function delAcc(id) {
 }
 
 async function zontRequest(path, opts = {}) {
+  const url = ZONT_BASE + "?path=" + encodeURIComponent(path);
   const headers = Object.assign({ "X-ZONT-Client": ZONT_CLIENT, "Content-Type": "application/json" }, opts.headers || {});
   let r;
   try {
-    r = await fetch(ZONT_BASE, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=UTF-8" },
-      body: JSON.stringify({ path, headers, body: opts.body || "{}" })
-    });
+    r = await fetch(url, { method: opts.method || "POST", headers, body: opts.body });
   } catch {
     throw new Error("Нет связи с сервером-мостом");
   }
@@ -147,6 +144,7 @@ async function zontRequest(path, opts = {}) {
     throw new Error("Ошибка ответа сервера (" + r.status + ")");
   }
 }
+
 
 async function connectZont() {
   const login = $("inLogin").value.trim();
