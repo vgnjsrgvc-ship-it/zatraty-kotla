@@ -129,11 +129,14 @@ function delAcc(id) {
 }
 
 async function zontRequest(path, opts = {}) {
-  const url = ZONT_BASE + "?path=" + encodeURIComponent(path);
   const headers = Object.assign({ "X-ZONT-Client": ZONT_CLIENT, "Content-Type": "application/json" }, opts.headers || {});
   let r;
   try {
-    r = await fetch(url, { method: opts.method || "POST", headers, body: opts.body });
+    r = await fetch(ZONT_BASE, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify({ path, headers, body: opts.body || "{}" })
+    });
   } catch {
     throw new Error("Нет связи с сервером-мостом");
   }
