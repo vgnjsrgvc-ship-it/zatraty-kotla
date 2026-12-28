@@ -164,7 +164,8 @@ async function connectZont() {
       $("inToken").value = tok;
     }
     const dRes = await zontRequest("/api/devices", { headers: { "X-ZONT-Token": tok }, body: JSON.stringify({ load_io: true }) });
-    if (!dRes.ok || !dRes.devices || !dRes.devices.length) throw new Error("Контроллеры ZONT не найдены");
+        if (!dRes.ok || !dRes.devices || !dRes.devices.length) throw new Error("Ответ ZONT: " + JSON.stringify(dRes).slice(0, 150));
+
     const box = $("devSelectBox"); box.innerHTML = ""; box.classList.remove("hidden");
     dRes.devices.forEach(d => {
       const b = document.createElement("div");
