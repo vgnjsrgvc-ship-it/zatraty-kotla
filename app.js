@@ -1,5 +1,5 @@
 const ZONT_CLIENT = "ZatratyKotla";
-const ZONT_BASE = "https://" + "functions.yandexcloud.net/d4ej16nqat8r9d9ac14c?versionId=d4e287mukdepvec2oj4j";
+const ZONT_BASE = "https://" + "functions.yandexcloud.net/d4ej16nqat8r9d9ac14c?version-id=d4e287mukdepvec2oj4j";
 
 let curTab = 0, curOffset = 0, lastResult = null, scrBitmap = null;
 
