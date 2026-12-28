@@ -16,7 +16,8 @@ let historyList = getStore("zont_hist", []);
 
 window.addEventListener("DOMContentLoaded", () => {
   const fbLink = document.querySelector("#modalAbout a.btn");
-  if (fbLink) fbLink.href = "https://" + "forms.yandex.ru/u/" + "6b3108064a052de6b075156c";
+   if (fbLink) fbLink.href = "https://" + "forms.yandex.ru/u/" + "6b3277b59029023c866b339a";
+
   const donLink = document.querySelector("a.circle-btn");
   if (donLink) donLink.href = "https://" + "dalink.to/" + "modulycia";
 
