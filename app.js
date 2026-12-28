@@ -1,5 +1,5 @@
 const ZONT_CLIENT = "ZatratyKotla";
-const ZONT_BASE = "/api/zont";
+const ZONT_BASE = "https://" + "functions.yandexcloud.net/d4ej16nqat8r9d9ac14c";
 
 let curTab = 0, curOffset = 0, lastResult = null, scrBitmap = null;
 
