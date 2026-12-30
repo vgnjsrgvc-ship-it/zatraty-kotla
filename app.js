@@ -117,7 +117,7 @@ function updateDeviceHeader(liveMod = 0) {
   const kwNow = num(cfg.kw) * (liveMod / 100) * (num(cfg.kpd) || 1.0);
   const mainEl = $("liveMainText");
   if (!hasTok) {
-    mainEl.innerHTML = "Подключить ZONT";
+    mainEl.innerHTML = "Подключить контроллер";
     mainEl.style.color = "#fff";
   } else if (isBurn && kwNow > 0) {
     mainEl.innerHTML = `Потребление сейчас:<br>${kwNow.toFixed(2)} кВт`;
@@ -161,7 +161,7 @@ function delAcc(id) {
   accounts = accounts.filter(x => x.id !== id); setStore("zont_accs", accounts);
   if (!accounts.some(x => x.devId === cfg.devId)) {
     const n = accounts[0];
-    cfg.token = n ? n.token : ""; cfg.devId = n ? n.devId : 0; cfg.devName = n ? n.devName : "Подключить ZONT";
+    cfg.token = n ? n.token : ""; cfg.devId = n ? n.devId : 0; cfg.devName = n ? n.devName : "Подключить контроллнр";
     setStore("zont_cfg", cfg); updateDeviceHeader(0);
   }
   renderAccountsList();
