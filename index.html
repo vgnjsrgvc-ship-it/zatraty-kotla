@@ -103,9 +103,9 @@
   .meter-toggle.open { border-color: var(--gold-border); }
   .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
   .modal { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 18px; width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto; }
-  .warn-orange { background: #282018; border: 1px solid #FF8A65; border-radius: 12px; padding: 10px; color: #FFE0B2; font-size: 12px; text-align: justify; }
-  .warn-cyan { background: #102A30; border: 1px solid #4DD0E1; border-radius: 12px; padding: 10px; color: #E0F7FA; font-size: 12px; text-align: justify; }
-  .warn-red { background: #2B181A; border: 1px solid var(--red); border-radius: 12px; padding: 10px; color: #FFCDD2; font-size: 11px; text-align: justify; }
+  .warn-orange { background: #282018; border: 1px solid #FF8A65; border-radius: 12px; padding: 12px; color: #FFE0B2; font-size: 13px; line-height: 1.45; text-align: left; }
+  .warn-cyan { background: #102A30; border: 1px solid #4DD0E1; border-radius: 12px; padding: 12px; color: #E0F7FA; font-size: 13px; line-height: 1.45; text-align: left; }
+  .warn-red { background: #2B181A; border: 1px solid var(--red); border-radius: 12px; padding: 12px; color: #FFCDD2; font-size: 13px; line-height: 1.45; text-align: left; }
   .hidden { display: none !important; }
   #splashScreen {
     position: fixed; inset: 0; z-index: 200; background: var(--bg);
@@ -131,7 +131,6 @@
       <div style="font-size:11px;font-weight:700;color:var(--gold);letter-spacing:1.6px;margin-top:4px">ТЕЛЕМЕТРИЯ И КОНТРОЛЬ ЗАТРАТ</div>
     </div>
   </div>
-
   <div class="col">
     <div class="row between">
       <div>
@@ -150,7 +149,7 @@
 
     <div class="card row" style="cursor:pointer;gap:12px" onclick="openAccountModal()">
       <div id="reactorGauge" class="reactor"><span id="reactorTxt">♨</span></div>
-      <div id="liveMainText" style="flex:1;font-weight:700;font-size:16px;line-height:1.25">Подключить ZONT</div>
+      <div id="liveMainText" style="flex:1;font-weight:700;font-size:16px;line-height:1.25">Подключить контроллер</div>
       <div id="btnSwitchAcc" class="cyan-pill">Войти</div>
     </div>
 
@@ -166,7 +165,7 @@
       <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.8px">ПАРАМЕТРЫ КОТЛА И ТАРИФЫ</div>
       <div class="grid2">
         <div><label>Мощность, кВт</label><input id="inKw" type="text" inputmode="decimal" placeholder="Напр. 14.0" oninput="saveCfg()"></div>
-               <div><label>Поправка КПД</label><input id="inKpd" type="text" inputmode="decimal" placeholder="Напр. 1.0" oninput="saveCfg()"></div>
+        <div><label>Поправка КПД</label><input id="inKpd" type="text" inputmode="decimal" placeholder="Напр. 1.0" oninput="saveCfg()"></div>
       </div>
       <div style="font-size:11px;color:var(--muted)">Тарифы: заполните День+Ночь ИЛИ только Общ.</div>
       <div class="grid3">
@@ -223,7 +222,6 @@
       <input id="fileInput" type="file" accept="image/*" class="hidden" onchange="handleImage(event)">
       <button class="btn gold" style="width:100%;height:50px;font-size:14px" onclick="document.getElementById('fileInput').click()">Выбрать скриншот из галереи</button>
     </div>
-
     <div id="resCard" class="card bento-main col hidden" style="align-items:center">
       <div class="row between" style="width:100%">
         <div id="resTitle" style="color:var(--gold);font-size:12px;font-weight:600">За период</div>
@@ -294,20 +292,18 @@
 
     <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:4px">Версия приложения: 1.3.0</div>
   </div>
-
   <div id="modalWelcome" class="modal-bg hidden">
     <div class="modal col">
       <div style="font-weight:700;font-size:18px;text-align:center">Добро пожаловать<br>в «УЧЁТ КОТЛА»</div>
-      <div class="warn-orange"><b style="color:#FF8A65">ℹ Независимая справочная утилита</b><br>Приложение является независимой разработкой для личного некоммерческого использования и не связано с ООО «Микро Лайн» и ООО «Зонт Онлайн». Все упомянутые товарные знаки (включая ZONT и др.) принадлежат их законным правообладателям и указаны исключительно для обозначения совместимости. Все расчёты носят справочный характер и не являются показаниями коммерческого прибора учёта. Учётные данные хранятся исключительно локально на вашем устройстве.</div>
-      <div class="warn-cyan"><b style="color:#4DD0E1">⚠ Важное техническое условие</b><br>Расчёт ведётся по графику модуляции горелки, который передаётся в ZONT только при подключении котла через цифровую шину (OpenTherm, E-BUS, Navien и др.).</div>
+      <div class="warn-orange"><b style="color:#FF8A65">ℹ Независимая утилита</b><br>Не связано с ООО «Микро Лайн» и ООО «Зонт Онлайн». Товарные знаки (ZONT и др.) принадлежат их владельцам и указаны для совместимости. Расчёты справочные; данные хранятся локально на устройстве.</div>
+      <div class="warn-cyan"><b style="color:#4DD0E1">⚠ Важное условие</b><br>Расчёт ведётся по графику модуляции горелки через цифровую шину (OpenTherm, E-BUS, Navien и др.).</div>
       <button class="btn gold" onclick="acceptWelcome()">Понятно, продолжить</button>
     </div>
   </div>
-
   <div id="modalSetup" class="modal-bg hidden" onclick="closeModal('modalSetup')">
     <div class="modal col" onclick="event.stopPropagation()">
       <div style="font-weight:700;font-size:18px">Укажите параметры котла</div>
-      <div style="font-size:14px;color:#D5E3E4">Чтобы программа могла рассчитать расход и стоимость в рублях, нажмите на шестерёнку (⚙) и укажите мощность вашего котла (кВт) и тарифы.</div>
+      <div style="font-size:14px;color:#D5E3E4;line-height:1.45">Чтобы программа могла рассчитать расход и стоимость в рублях, нажмите на шестерёнку (⚙) и укажите мощность вашего котла (кВт) и тарифы.</div>
       <div class="row">
         <button class="btn" onclick="closeModal('modalSetup')">Позже</button>
         <button class="btn gold" onclick="closeModal('modalSetup');toggleSettings(true)">Открыть настройки (⚙)</button>
@@ -319,11 +315,11 @@
     <div class="modal col" onclick="event.stopPropagation()">
       <div style="font-weight:700;font-size:18px">Учётные записи и котлы</div>
       <div id="accList" class="col"></div>
-      <div style="font-size:12px;color:var(--muted)">Введите логин и пароль ZONT (или готовый токен доступа):</div>
+      <div style="font-size:13px;color:var(--muted)">Введите логин и пароль ZONT (или готовый токен доступа):</div>
       <input id="inLogin" type="text" placeholder="Логин / E-mail ZONT">
       <input id="inPass" type="password" placeholder="Пароль (или оставьте пустым, если вводите токен)">
       <input id="inToken" type="text" placeholder="Токен ZONT (необязательно, подставится сам)">
-      <div id="accErr" style="color:#E57373;font-size:12px" class="hidden"></div>
+      <div id="accErr" style="color:#E57373;font-size:13px" class="hidden"></div>
       <div id="devSelectBox" class="col hidden"></div>
       <div class="row">
         <button class="btn" onclick="closeModal('modalAccount')">Закрыть</button>
@@ -335,17 +331,16 @@
   <div id="modalHelp" class="modal-bg hidden" onclick="closeModal('modalHelp')">
     <div class="modal col" onclick="event.stopPropagation()">
       <div style="font-weight:700;font-size:18px;text-align:center">Инструкция: как всё устроено</div>
-      <div style="font-size:13px;color:#D5E3E4;line-height:1.45">
+      <div style="font-size:13px;color:#D5E3E4;line-height:1.45;text-align:left">
         <b style="color:var(--gold)">Быстрый старт за 3 шага</b><br>
-        1. Нажмите на верхнюю карточку и войдите в кабинет ZONT.<br>
-        2. Нажмите <b>⚙</b> и укажите мощность котла (кВт) и тарифы.<br>
+        1. Нажмите «Подключить контроллер» («Войти») и авторизуйтесь.<br>
+        2. Нажмите <b>⚙</b> и укажите мощность котла (кВт), тарифы и город.<br>
         3. Нажмите <b>«Сегодня»</b> — программа сразу покажет расход и сумму.<br><br>
         <b style="color:var(--gold)">Что означает каждый блок</b><br>
-        • <b>Кольцо слева (0%–100%)</b> — живой индикатор мощности: при работе горелки загорается огнём и показывает текущее потребление в <b>кВт</b>. Справа кнопка <b>«Сменить»</b>.<br>
-        • <b>Кнопки «Сегодня / Вчера / Неделя / Месяц»</b> — выбор периода (на «Месяце» появляется белый прогноз до конца месяца).<br>
-        • <b>Золотая кривая под суммой</b> — график работы котла за выбранный период.<br>
-        • <b>СРЕДНЯЯ и ПИК МОЩНОСТИ</b> — нагрузка в процентах и реальных кВт.<br>
-        • <b>Город в ⚙</b> — автоподстановка температуры за окном в поле <b>«Улица °C»</b>.<br><br>
+        • <b>Кольцо слева (0%–100%)</b> — живой индикатор: при работе показывает потребление в <b>кВт</b>, в паузе — <b>«Нагрев выключен»</b>. Справа кнопка <b>«Сменить»</b>.<br>
+        • <b>Переключатель «Онлайн / По скриншоту»</b> — выбор способа расчёта.<br>
+        • <b>Кнопки «Сегодня / Вчера / Неделя / Месяц»</b> — выбор периода (на «Месяце» появляется прогноз до конца месяца).<br>
+        • <b>Золотая кривая и плитки мощности</b> — график работы и нагрузка в <b>% и кВт</b>.<br><br>
         <b style="color:var(--gold)">Установка на экран iPhone</b><br>
         Нажмите внизу Safari <b>«Поделиться» → «На экран „Домой“»</b>.
       </div>
@@ -358,7 +353,7 @@
       <div style="font-weight:700;font-size:18px">О программе</div>
       <div style="font-weight:700;font-size:15px">Учёт котла • Расчёт по модуляции</div>
       <div style="color:var(--gold);font-weight:600;font-size:13px">Версия программы: 1.3.0 (Web / iOS)</div>
-      <div style="font-size:13px;color:#D5E3E4;text-align:justify">Независимая утилита для онлайн-мониторинга и расчёта расхода электроэнергии (кВт·ч) и затрат в рублях по графику модуляции котла с разделением на дневной, ночной и общий тарифы.</div>
+      <div style="font-size:13px;color:#D5E3E4;line-height:1.45;text-align:left">Независимая утилита для онлайн-мониторинга и расчёта расхода электроэнергии (кВт·ч) и затрат в рублях по графику модуляции котла с разделением на дневной, ночной и общий тарифы.</div>
       <div class="warn-red"><b>ℹ Правовая информация</b><br>Приложение является независимой разработкой для личного некоммерческого использования и не связано с ООО «Микро Лайн» и ООО «Зонт Онлайн». Все упомянутые товарные знаки (включая ZONT и др.) принадлежат их законным правообладателям. Все расчёты носят справочный характер и не являются показаниями коммерческого прибора учёта. Учётные данные хранятся исключительно локально на устройстве пользователя.</div>
       <a class="btn" style="background:#fff;color:var(--dark);text-decoration:none" href="https://yandex.ru" target="_blank">✉ Обратная связь / Предложить идею</a>
       <button class="btn gold" onclick="closeModal('modalAbout')">Закрыть</button>
@@ -368,4 +363,3 @@
 <script src="app.js"></script>
 </body>
 </html>
-
