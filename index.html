@@ -6,187 +6,299 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Учёт котла">
-<meta name="theme-color" content="#0E1F21">
+<meta name="theme-color" content="#070E10">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
-<title>Учёт котла • ZONT Online</title>
+<title>Учёт котла • Телеметрия</title>
 <style>
   :root {
-    --bg: #0E1F21; --card: #15292B; --border: #4A4228;
-    --gold: #F3C55B; --dark: #121A1B; --muted: #8FA8AA;
-    --red: #EF5350; --green: #81C784;
+    --bg: #070E10; --card: #101D20; --tile: #15262A;
+    --border: rgba(255,255,255,0.10); --gold-border: rgba(243,197,91,0.55);
+    --gold: #F3C55B; --flame: #FF7043; --cyan: #4DD0E1;
+    --dark: #0D1415; --muted: #839FA3; --red: #EF5350; --green: #69F0AE;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Roboto, sans-serif; }
-  body { margin: 0; background: var(--bg); color: #fff; padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); max-width: 520px; margin-inline: auto; }
+  body {
+    margin: 0; background: var(--bg); color: #fff;
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+    max-width: 520px; margin-inline: auto; min-height: 100vh;
+    background-image: radial-gradient(circle at 85% 8%, rgba(77,208,225,0.10), transparent 55%);
+  }
+  body.burning { background-image: radial-gradient(circle at 85% 8%, rgba(255,112,67,0.14), transparent 55%); }
+  .tnum { font-variant-numeric: tabular-nums; }
   .row { display: flex; align-items: center; gap: 8px; }
   .between { justify-content: space-between; }
-  .col { display: flex; flex-direction: column; gap: 10px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
-  .card.gold-border { border-color: var(--gold); }
-  .circle-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--card); border: 1px solid var(--border); color: #fff; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; }
-  .btn { height: 42px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; flex: 1; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .btn.gold { background: var(--gold); color: var(--dark); border-color: var(--gold); }
-  .btn.dark { background: var(--bg); color: var(--gold); }
-  .btn.red-active { background: #331818; border-color: var(--red); color: var(--red); }
-  .btn.sm { height: 38px; border-radius: 10px; font-size: 12px; }
-  .btn:disabled { opacity: 0.6; }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 14px; }
+  .card.bento-main {
+    border-radius: 24px; border-color: var(--gold-border); padding: 16px;
+    background-image: radial-gradient(circle at 28% 15%, rgba(243,197,91,0.13), transparent 60%);
+  }
+  .circle-btn {
+    width: 38px; height: 38px; border-radius: 50%; background: var(--card);
+    border: 1px solid var(--border); color: #fff; font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none;
+  }
+  .capsule {
+    display: flex; gap: 4px; padding: 4px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 15px; height: 46px;
+  }
+  .seg-btn {
+    flex: 1; border: none; border-radius: 11px; background: transparent;
+    color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: 0.2s;
+  }
+  .seg-btn.gold { background: linear-gradient(90deg, #F6D06F, #E3B13D); color: var(--dark); font-weight: 700; }
+  .gear-btn {
+    width: 46px; height: 46px; border-radius: 15px; background: var(--card);
+    border: 1px solid var(--border); color: var(--gold); font-size: 18px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  }
+  .gear-btn.red-active { background: #2E1718; border-color: var(--red); color: var(--red); }
+  .btn {
+    height: 44px; border-radius: 13px; border: 1px solid var(--border);
+    background: var(--tile); color: #fff; font-weight: 700; font-size: 13px;
+    cursor: pointer; flex: 1; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn.gold { background: linear-gradient(90deg, #F6D06F, #E3B13D); color: var(--dark); border: none; }
+  .btn.sm { height: 38px; border-radius: 11px; font-size: 12px; }
+  .btn:disabled { opacity: 0.55; }
+  .cyan-pill {
+    background: rgba(77,208,225,0.16); border: 1px solid rgba(77,208,225,0.55);
+    color: var(--cyan); font-size: 12px; font-weight: 700;
+    padding: 8px 14px; border-radius: 10px; white-space: nowrap;
+  }
+  .reactor {
+    width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: conic-gradient(var(--flame) var(--deg, 0deg), rgba(255,255,255,0.09) 0deg);
+    position: relative;
+  }
+  .reactor::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--card); }
+  .reactor span { position: relative; z-index: 1; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .reactor.burn { box-shadow: 0 0 16px rgba(255,112,67,0.35); }
+  .reactor.burn span { color: #fff; font-size: 11px; }
   label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-  input { width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: #fff; padding: 0 10px; font-size: 14px; outline: none; }
+  input {
+    width: 100%; height: 40px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--tile); color: #fff; padding: 0 10px; font-size: 14px; outline: none;
+  }
+  input.center-in { text-align: center; border-color: transparent; }
   input:focus { border-color: var(--gold); }
-  input::placeholder { color: rgba(143, 168, 170, 0.5); }
+  input::placeholder { color: rgba(131,159,163,0.45); }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-  .divider { height: 1px; background: #243F42; margin: 4px 0; }
-  .badge { padding: 4px 8px; border-radius: 8px; font-size: 11px; font-weight: 700; border: 1px solid var(--border); background: #1D3235; color: var(--muted); white-space: nowrap; }
-  .badge.burn { background: #1E3A2F; border-color: #66BB6A; color: var(--green); }
-  .meter-toggle { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
-  .meter-toggle.open { border-color: var(--gold); }
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
-  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto; }
+  .tile {
+    background: var(--tile); border-radius: 14px; padding: 9px 10px;
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
+  }
+  .tile-lbl { font-size: 9px; color: var(--muted); font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+  .tile-val { font-size: 13px; font-weight: 700; }
+  .forecast-box {
+    width: 100%; background: rgba(243,197,91,0.14); border-radius: 12px;
+    padding: 8px 12px; color: #fff; font-size: 13px; font-weight: 700; text-align: center;
+  }
+  .dn-bar { display: flex; width: 100%; height: 5px; border-radius: 3px; overflow: hidden; background: var(--tile); }
+  .meter-toggle { background: var(--tile); border: 1px solid transparent; border-radius: 13px; padding: 10px 12px; cursor: pointer; }
+  .meter-toggle.open { border-color: var(--gold-border); }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
+  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 18px; width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto; }
   .warn-orange { background: #282018; border: 1px solid #FF8A65; border-radius: 12px; padding: 10px; color: #FFE0B2; font-size: 12px; text-align: justify; }
   .warn-cyan { background: #102A30; border: 1px solid #4DD0E1; border-radius: 12px; padding: 10px; color: #E0F7FA; font-size: 12px; text-align: justify; }
   .warn-red { background: #2B181A; border: 1px solid var(--red); border-radius: 12px; padding: 10px; color: #FFCDD2; font-size: 11px; text-align: justify; }
   .hidden { display: none !important; }
+  #splashScreen {
+    position: fixed; inset: 0; z-index: 200; background: var(--bg);
+    background-image: radial-gradient(circle at 50% 45%, rgba(243,197,91,0.18), transparent 55%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    transition: opacity 0.55s ease;
+  }
+  #splashScreen.fade-out { opacity: 0; pointer-events: none; }
+  .splash-ring {
+    width: 136px; height: 136px; border-radius: 50%; padding: 4px;
+    background: conic-gradient(var(--gold), var(--flame), var(--cyan), var(--gold));
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 32px rgba(243,197,91,0.25);
+  }
+  .splash-ring img { width: 128px; height: 128px; border-radius: 50%; object-fit: cover; background: var(--bg); }
 </style>
 </head>
 <body>
-  <div class="row between" style="margin-bottom:12px">
-    <div>
-      <div style="font-size:24px;font-weight:700">Учёт котла</div>
-      <div style="font-size:12px;color:var(--muted)">Модуляция • ZONT Online</div>
-    </div>
-    <div class="row">
-      <a class="circle-btn" href="https://dalink.to" target="_blank">♡</a>
-      <button class="circle-btn" onclick="openModal('modalHelp')">?</button>
-      <button class="circle-btn" style="color:var(--gold)" onclick="openModal('modalAbout')">i</button>
+  <div id="splashScreen">
+    <div class="splash-ring"><img src="icon.png" alt="Учёт котла"></div>
+    <div style="text-align:center">
+      <div style="font-size:30px;font-weight:700;letter-spacing:-0.5px">Учёт котла</div>
+      <div style="font-size:11px;font-weight:700;color:var(--gold);letter-spacing:1.6px;margin-top:4px">ТЕЛЕМЕТРИЯ И КОНТРОЛЬ ЗАТРАТ</div>
     </div>
   </div>
 
-  <div class="card row" style="cursor:pointer" onclick="openAccountModal()">
-    <div style="font-size:24px;color:var(--gold)">♨</div>
-    <div style="flex:1;min-width:0">
-      <div id="devTitle" style="font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Подключить ZONT</div>
-      <div id="devSub" style="font-size:12px;color:var(--muted)">Нажмите, чтобы войти или добавить аккаунт</div>
-    </div>
-    <div id="liveBadge" class="badge hidden">Модуляция: 0%</div>
-    <div style="font-size:18px">⌄</div>
-  </div>
-
-  <div class="row" style="margin-bottom:12px">
-    <button id="tab0" class="btn gold" onclick="setTab(0)">Онлайн ZONT</button>
-    <button id="tab1" class="btn" onclick="setTab(1)">По скриншоту</button>
-    <button id="btnGear" class="btn" style="flex:0 0 46px;color:var(--gold);font-size:16px" onclick="toggleSettings()">⚙</button>
-  </div>
-
-  <div id="settingsCard" class="card col hidden">
-    <div style="font-size:13px;color:var(--gold);font-weight:700">Параметры котла и тарифы</div>
-    <div class="grid2">
-      <div><label>Мощность, кВт</label><input id="inKw" type="text" inputmode="decimal" placeholder="Напр. 12.0" oninput="saveCfg()"></div>
-      <div><label>Поправка КПД</label><input id="inKpd" type="text" inputmode="decimal" placeholder="Напр. 1.0" oninput="saveCfg()"></div>
-    </div>
-    <div style="font-size:11px;color:var(--muted)">Тарифы: заполните День+Ночь ИЛИ только Общ.</div>
-    <div class="grid3">
-      <div><label>💡 День ₽</label><input id="inDayTar" type="text" inputmode="decimal" placeholder="5.50" oninput="saveCfg()"></div>
-      <div><label>🌙 Ночь ₽</label><input id="inNightTar" type="text" inputmode="decimal" placeholder="2.80" oninput="saveCfg()"></div>
-      <div><label>📟 Общ. ₽</label><input id="inSingleTar" type="text" inputmode="decimal" placeholder="4.90" oninput="saveCfg()"></div>
-    </div>
-
-    <div id="meterToggle" class="meter-toggle row between" onclick="toggleMeter()">
+  <div class="col">
+    <div class="row between">
       <div>
-        <div style="font-size:13px;color:var(--gold);font-weight:700">📟 Сверка со счётчиком <span id="meterActiveTag" style="color:var(--green);font-size:11px" class="hidden">• активна</span></div>
-        <div style="font-size:11px;color:var(--muted)">Нажмите, чтобы сравнить расход котла со счётчиком дома</div>
+        <div style="font-size:24px;font-weight:700;letter-spacing:-0.5px">Учёт котла</div>
+        <div class="row" style="gap:6px">
+          <span id="statusDot" style="width:7px;height:7px;border-radius:50%;background:var(--muted)"></span>
+          <span id="statusLabel" style="font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1px">АВТОНОМНЫЙ РЕЖИМ</span>
+        </div>
       </div>
-      <div id="meterArrow" style="color:var(--gold);font-size:18px;font-weight:700">▾</div>
+      <div class="row">
+        <a class="circle-btn" style="color:#FF8A80" href="https://dalink.to" target="_blank">♡</a>
+        <button class="circle-btn" onclick="openModal('modalHelp')">?</button>
+        <button class="circle-btn" style="color:var(--gold)" onclick="openModal('modalAbout')">i</button>
+      </div>
     </div>
 
-    <div id="meterFields" class="col hidden">
-      <div style="font-size:11px;color:var(--muted)">Было на счётчике (начало периода, кВт·ч):</div>
+    <div class="card row" style="cursor:pointer;gap:12px" onclick="openAccountModal()">
+      <div id="reactorGauge" class="reactor"><span id="reactorTxt">♨</span></div>
+      <div id="liveMainText" style="flex:1;font-weight:700;font-size:16px;line-height:1.25">Подключить ZONT</div>
+      <div id="btnSwitchAcc" class="cyan-pill">Войти</div>
+    </div>
+
+    <div class="row">
+      <div class="capsule" style="flex:1">
+        <button id="tab0" class="seg-btn gold" onclick="setTab(0)">Онлайн</button>
+        <button id="tab1" class="seg-btn" onclick="setTab(1)">По скриншоту</button>
+      </div>
+      <button id="btnGear" class="gear-btn" onclick="toggleSettings()">⚙</button>
+    </div>
+
+    <div id="settingsCard" class="card col hidden">
+      <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.8px">ПАРАМЕТРЫ КОТЛА И ТАРИФЫ</div>
+      <div class="grid2">
+        <div><label>Мощность, кВт</label><input id="inKw" type="text" inputmode="decimal" placeholder="Напр. 14.0" oninput="saveCfg()"></div>
+               <div><label>Поправка КПД</label><input id="inKpd" type="text" inputmode="decimal" placeholder="Напр. 1.0" oninput="saveCfg()"></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">Тарифы: заполните День+Ночь ИЛИ только Общ.</div>
       <div class="grid3">
-        <div><label>💡 День</label><input id="mDay" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-        <div><label>🌙 Ночь</label><input id="mNight" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-        <div><label>📟 Общ.</label><input id="mTotal" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+        <div><label>💡 День ₽</label><input id="inDayTar" type="text" inputmode="decimal" placeholder="5.92" oninput="saveCfg()"></div>
+        <div><label>🌙 Ночь ₽</label><input id="inNightTar" type="text" inputmode="decimal" placeholder="3.00" oninput="saveCfg()"></div>
+        <div><label>📟 Общ. ₽</label><input id="inSingleTar" type="text" inputmode="decimal" placeholder="4.90" oninput="saveCfg()"></div>
       </div>
-      <div style="font-size:11px;color:var(--muted)">Стало на счётчике (конец периода, кВт·ч):</div>
-      <div class="grid3">
-        <div><label>💡 День</label><input id="mEndDay" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-        <div><label>🌙 Ночь</label><input id="mEndNight" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-        <div><label>📟 Общ.</label><input id="mEndTotal" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-      </div>
-      <button id="btnRollMeter" class="btn sm dark hidden" onclick="rollMeterPeriod()">Стало → в Было (начать новый период)</button>
-    </div>
 
-    <div id="topPctWrap" class="hidden">
-      <label>Макс. шкалы скрина %</label>
-      <input id="inTopPct" type="text" inputmode="decimal" placeholder="100" oninput="saveCfg()">
-    </div>
-  </div>
-  <div id="onlineBox" class="card col">
-    <div class="row between">
-      <div style="font-weight:700;font-size:15px">Онлайн-мониторинг ZONT</div>
-      <div style="font-size:20px;cursor:pointer" onclick="loadZont(curOffset)">↻</div>
-    </div>
-    <button id="btnP0" class="btn gold" style="height:48px;font-size:15px" onclick="loadZont(0)">↻ Сегодня (с 00:00)</button>
-    <div class="grid3">
-      <button id="btnP1" class="btn sm dark" onclick="loadZont(1)">Вчера</button>
-      <button id="btnP2" class="btn sm dark" onclick="loadZont(2)">Неделя</button>
-      <button id="btnP3" class="btn sm dark" onclick="loadZont(3)">Месяц</button>
-    </div>
-    <div id="onlineErr" style="color:#E57373;font-size:13px" class="hidden"></div>
-  </div>
-
-  <div id="scrBox" class="hidden" style="margin-bottom:12px">
-    <input id="fileInput" type="file" accept="image/*" class="hidden" onchange="handleImage(event)">
-    <button class="btn gold" style="width:100%;height:48px" onclick="document.getElementById('fileInput').click()">Выбрать скриншот из галереи</button>
-  </div>
-
-  <div id="resCard" class="card gold-border col hidden">
-    <div class="row between">
-      <div id="resTitle" style="color:var(--gold);font-size:13px;font-weight:600">За период</div>
-      <div id="resDiff" style="font-size:12px"></div>
-    </div>
-    <div id="resRub" style="font-size:36px;font-weight:700">0.00 ₽</div>
-    <div id="resSub" style="color:var(--muted);font-size:13px"></div>
-    <div id="resForecast" style="color:var(--gold);font-size:13px;font-weight:600" class="hidden"></div>
-    <div id="resMeter" style="color:var(--gold);font-size:12px" class="hidden"></div>
-    <div id="dnSplit">
-      <div class="divider" style="margin-bottom:8px"></div>
-      <div class="row between">
+      <div id="meterToggle" class="meter-toggle row between" onclick="toggleMeter()">
         <div>
-          <div style="color:var(--gold);font-size:12px">💡 День (07–23)</div>
-          <div id="resDayRub" style="font-weight:700;font-size:16px">0.00 ₽</div>
-          <div id="resDayKwh" style="color:var(--muted);font-size:13px">0.00 кВт·ч</div>
+          <div style="font-size:13px;color:var(--gold);font-weight:700">📟 Сверка со счётчиком <span id="meterActiveTag" style="color:var(--green);font-size:11px" class="hidden">• активна</span></div>
+          <div style="font-size:11px;color:var(--muted)">Сравнить расход котла с общим счётчиком дома</div>
         </div>
-        <div style="text-align:right">
-          <div style="color:#64B5F6;font-size:12px">🌙 Ночь (23–07)</div>
-          <div id="resNightRub" style="font-weight:700;font-size:16px">0.00 ₽</div>
-          <div id="resNightKwh" style="color:var(--muted);font-size:13px">0.00 кВт·ч</div>
+        <div id="meterArrow" style="color:var(--gold);font-size:18px;font-weight:700">▾</div>
+      </div>
+
+      <div id="meterFields" class="col hidden">
+        <div style="font-size:11px;color:var(--muted)">Было на счётчике (начало периода, кВт·ч):</div>
+        <div class="grid3">
+          <div><label>💡 День</label><input id="mDay" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+          <div><label>🌙 Ночь</label><input id="mNight" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+          <div><label>📟 Общ.</label><input id="mTotal" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
         </div>
+        <div style="font-size:11px;color:var(--muted)">Стало на счётчике (конец периода, кВт·ч):</div>
+        <div class="grid3">
+          <div><label>💡 День</label><input id="mEndDay" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+          <div><label>🌙 Ночь</label><input id="mEndNight" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+          <div><label>📟 Общ.</label><input id="mEndTotal" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+        </div>
+        <button id="btnRollMeter" class="btn sm hidden" style="color:var(--gold)" onclick="rollMeterPeriod()">Стало → в Было (начать новый период)</button>
+      </div>
+
+      <div id="topPctWrap" class="hidden">
+        <label>Макс. шкалы скрина %</label>
+        <input id="inTopPct" type="text" inputmode="decimal" placeholder="100" oninput="saveCfg()">
+      </div>
+      <div>
+        <label>Город (для автопогоды)</label>
+        <input id="inCity" type="text" placeholder="Напр. Екатеринбург" oninput="saveCfg()">
       </div>
     </div>
-    <div class="divider"></div>
-    <div class="grid2">
-      <div><label>Дата</label><input id="inDate" type="text"></div>
-      <div><label>Улица °C</label><input id="inTemp" type="text" placeholder="-5"></div>
-    </div>
-    <div class="grid2">
-      <button class="btn gold sm" onclick="saveDayRecord()">Запомнить день</button>
-      <button class="btn sm" onclick="copyReport()">Скопировать</button>
-    </div>
-  </div>
-  <canvas id="scrCanvas" class="hidden" style="width:100%;height:140px;border-radius:10px;margin-bottom:12px"></canvas>
 
-  <div id="historyCard" class="card col hidden">
-    <div class="row between">
-      <div style="font-weight:700;color:var(--gold);font-size:14px">История по дням</div>
-      <div style="font-size:12px;color:#E57373;cursor:pointer" onclick="clearHistory()">Очистить</div>
+    <div id="onlineBox" class="col" style="gap:8px">
+      <div class="capsule" style="height:48px">
+        <button id="btnP0" class="seg-btn" onclick="loadZont(0)">Сегодня</button>
+        <button id="btnP1" class="seg-btn" onclick="loadZont(1)">Вчера</button>
+        <button id="btnP2" class="seg-btn" onclick="loadZont(2)">Неделя</button>
+        <button id="btnP3" class="seg-btn" onclick="loadZont(3)">Месяц</button>
+      </div>
+      <div id="onlineErr" style="color:#FF8A80;font-size:12px;padding:0 4px" class="hidden"></div>
     </div>
-    <div id="historyList" class="col"></div>
+
+    <div id="scrBox" class="hidden">
+      <input id="fileInput" type="file" accept="image/*" class="hidden" onchange="handleImage(event)">
+      <button class="btn gold" style="width:100%;height:50px;font-size:14px" onclick="document.getElementById('fileInput').click()">Выбрать скриншот из галереи</button>
+    </div>
+
+    <div id="resCard" class="card bento-main col hidden" style="align-items:center">
+      <div class="row between" style="width:100%">
+        <div id="resTitle" style="color:var(--gold);font-size:12px;font-weight:600">За период</div>
+        <div class="row" style="gap:8px">
+          <div id="resDiff" class="tnum" style="font-size:12px;font-weight:700"></div>
+          <span id="btnRefresh" style="color:var(--gold);font-size:18px;cursor:pointer" onclick="loadZont(curOffset)">↻</span>
+        </div>
+      </div>
+
+      <div id="resRub" class="tnum" style="font-size:44px;font-weight:700;letter-spacing:-0.8px;line-height:1.1">0.00 <span style="font-size:24px;color:#B8CED1">₽</span></div>
+
+      <canvas id="sparkCanvas" width="440" height="84" style="width:100%;height:42px" class="hidden"></canvas>
+
+      <div id="resSub" class="tnum" style="color:var(--muted);font-size:13px;font-weight:600;text-align:center">Текущий расход: 0.00 кВт·ч</div>
+      <div id="tilesGrid" class="grid2" style="width:100%">
+        <div class="tile">
+          <div class="tile-lbl">СРЕДНЯЯ МОЩНОСТЬ</div>
+          <div id="tileAvg" class="tile-val tnum" style="color:var(--gold)">0.0%</div>
+        </div>
+        <div id="peakTileBox" class="tile">
+          <div class="tile-lbl">ПИК МОЩНОСТИ</div>
+          <div id="tilePeak" class="tile-val tnum" style="color:var(--flame)">0%</div>
+        </div>
+      </div>
+
+      <div id="resForecast" class="forecast-box tnum hidden"></div>
+      <div id="resMeter" class="tnum hidden" style="color:var(--gold);font-size:12px;text-align:center"></div>
+
+      <div id="dnSplit" class="col" style="width:100%;gap:10px">
+        <div class="grid2">
+          <div class="tile">
+            <div style="color:var(--gold);font-size:10px;font-weight:700;letter-spacing:0.5px">💡 ДЕНЬ 07–23</div>
+            <div id="resDayRub" class="tnum" style="font-weight:700;font-size:16px">0.00 ₽</div>
+            <div id="resDayKwh" class="tnum" style="color:var(--muted);font-size:12px">0.00 кВт·ч</div>
+          </div>
+          <div class="tile">
+            <div style="color:var(--cyan);font-size:10px;font-weight:700;letter-spacing:0.5px">🌙 НОЧЬ 23–07</div>
+            <div id="resNightRub" class="tnum" style="font-weight:700;font-size:16px">0.00 ₽</div>
+            <div id="resNightKwh" class="tnum" style="color:var(--muted);font-size:12px">0.00 кВт·ч</div>
+          </div>
+        </div>
+        <div class="dn-bar">
+          <div id="barDay" style="width:50%;background:var(--gold)"></div>
+          <div id="barNight" style="width:50%;background:var(--cyan)"></div>
+        </div>
+      </div>
+
+      <div class="grid2" style="width:100%">
+        <div><label style="text-align:center">Дата</label><input id="inDate" class="center-in" type="text"></div>
+        <div><label style="text-align:center">Улица °C</label><input id="inTemp" class="center-in" type="text" placeholder="-5"></div>
+      </div>
+
+      <div class="grid2" style="width:100%">
+        <button class="btn gold" onclick="saveDayRecord()">Запомнить день</button>
+        <button class="btn" onclick="copyReport()">Скопировать</button>
+      </div>
+    </div>
+
+    <canvas id="scrCanvas" class="hidden" style="width:100%;height:140px;border-radius:14px"></canvas>
+
+    <div id="historyCard" class="card col hidden">
+      <div class="row between">
+        <div style="font-weight:700;color:var(--gold);font-size:14px">История по дням</div>
+        <div style="font-size:12px;color:#E57373;cursor:pointer" onclick="clearHistory()">Очистить</div>
+      </div>
+      <div id="historyList" class="col"></div>
+    </div>
+
+    <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:4px">Версия приложения: 1.3.0</div>
   </div>
-  <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px">Веб-версия для iOS • v1.2.3</div>
+
   <div id="modalWelcome" class="modal-bg hidden">
     <div class="modal col">
       <div style="font-weight:700;font-size:18px;text-align:center">Добро пожаловать<br>в «УЧЁТ КОТЛА»</div>
-      <div class="warn-orange"><b style="color:#FF8A65">ℹ Независимая справочная утилита</b><br>Приложение является независимой разработкой для личного некоммерческого использования и не связано с ООО «Микро Лайн». Все упомянутые товарные знаки (включая ZONT и др.) принадлежат их законным правообладателям. Все расчёты носят справочный характер и не являются показаниями коммерческого прибора учёта. Учётные данные хранятся исключительно локально на вашем iPhone.</div>
+      <div class="warn-orange"><b style="color:#FF8A65">ℹ Независимая справочная утилита</b><br>Приложение является независимой разработкой для личного некоммерческого использования и не связано с ООО «Микро Лайн» и ООО «Зонт Онлайн». Все упомянутые товарные знаки (включая ZONT и др.) принадлежат их законным правообладателям и указаны исключительно для обозначения совместимости. Все расчёты носят справочный характер и не являются показаниями коммерческого прибора учёта. Учётные данные хранятся исключительно локально на вашем устройстве.</div>
       <div class="warn-cyan"><b style="color:#4DD0E1">⚠ Важное техническое условие</b><br>Расчёт ведётся по графику модуляции горелки, который передаётся в ZONT только при подключении котла через цифровую шину (OpenTherm, E-BUS, Navien и др.).</div>
       <button class="btn gold" onclick="acceptWelcome()">Понятно, продолжить</button>
     </div>
@@ -195,7 +307,7 @@
   <div id="modalSetup" class="modal-bg hidden" onclick="closeModal('modalSetup')">
     <div class="modal col" onclick="event.stopPropagation()">
       <div style="font-weight:700;font-size:18px">Укажите параметры котла</div>
-      <div style="font-size:14px;color:#D5E3E4">Чтобы программа могла рассчитать расход и стоимость в рублях, сначала нажмите на жёлтую шестерёнку (⚙) и укажите мощность вашего котла (кВт) и тарифы за электроэнергию.</div>
+      <div style="font-size:14px;color:#D5E3E4">Чтобы программа могла рассчитать расход и стоимость в рублях, нажмите на шестерёнку (⚙) и укажите мощность вашего котла (кВт) и тарифы.</div>
       <div class="row">
         <button class="btn" onclick="closeModal('modalSetup')">Позже</button>
         <button class="btn gold" onclick="closeModal('modalSetup');toggleSettings(true)">Открыть настройки (⚙)</button>
@@ -205,7 +317,7 @@
 
   <div id="modalAccount" class="modal-bg hidden" onclick="closeModal('modalAccount')">
     <div class="modal col" onclick="event.stopPropagation()">
-      <div style="font-weight:700;font-size:18px">Подключение ZONT</div>
+      <div style="font-weight:700;font-size:18px">Учётные записи и котлы</div>
       <div id="accList" class="col"></div>
       <div style="font-size:12px;color:var(--muted)">Введите логин и пароль ZONT (или готовый токен доступа):</div>
       <input id="inLogin" type="text" placeholder="Логин / E-mail ZONT">
@@ -222,12 +334,20 @@
 
   <div id="modalHelp" class="modal-bg hidden" onclick="closeModal('modalHelp')">
     <div class="modal col" onclick="event.stopPropagation()">
-      <div style="font-weight:700;font-size:18px">Как пользоваться «Учёт котла»</div>
+      <div style="font-weight:700;font-size:18px;text-align:center">Инструкция: как всё устроено</div>
       <div style="font-size:13px;color:#D5E3E4;line-height:1.45">
-        1. Нажмите <b>⚙</b>, впишите мощность котла (кВт) и тарифы День/Ночь либо Общий.<br><br>
-        2. Нажмите на верхнюю карточку <b>«Подключить ZONT»</b> и войдите в кабинет.<br><br>
-        3. Нажмите <b>«Сегодня (с 00:00)»</b>, <b>«Вчера»</b>, <b>«Неделя»</b> или <b>«Месяц»</b>.<br><br>
-        4. Чтобы установить как приложение на iPhone: нажмите внизу Safari кнопку <b>«Поделиться» (квадрат со стрелкой вверх) → «На экран „Домой“»</b>.
+        <b style="color:var(--gold)">Быстрый старт за 3 шага</b><br>
+        1. Нажмите на верхнюю карточку и войдите в кабинет ZONT.<br>
+        2. Нажмите <b>⚙</b> и укажите мощность котла (кВт) и тарифы.<br>
+        3. Нажмите <b>«Сегодня»</b> — программа сразу покажет расход и сумму.<br><br>
+        <b style="color:var(--gold)">Что означает каждый блок</b><br>
+        • <b>Кольцо слева (0%–100%)</b> — живой индикатор мощности: при работе горелки загорается огнём и показывает текущее потребление в <b>кВт</b>. Справа кнопка <b>«Сменить»</b>.<br>
+        • <b>Кнопки «Сегодня / Вчера / Неделя / Месяц»</b> — выбор периода (на «Месяце» появляется белый прогноз до конца месяца).<br>
+        • <b>Золотая кривая под суммой</b> — график работы котла за выбранный период.<br>
+        • <b>СРЕДНЯЯ и ПИК МОЩНОСТИ</b> — нагрузка в процентах и реальных кВт.<br>
+        • <b>Город в ⚙</b> — автоподстановка температуры за окном в поле <b>«Улица °C»</b>.<br><br>
+        <b style="color:var(--gold)">Установка на экран iPhone</b><br>
+        Нажмите внизу Safari <b>«Поделиться» → «На экран „Домой“»</b>.
       </div>
       <button class="btn gold" onclick="closeModal('modalHelp')">Понятно</button>
     </div>
@@ -237,13 +357,15 @@
     <div class="modal col" onclick="event.stopPropagation()">
       <div style="font-weight:700;font-size:18px">О программе</div>
       <div style="font-weight:700;font-size:15px">Учёт котла • Расчёт по модуляции</div>
-      <div style="color:var(--gold);font-weight:600;font-size:13px">Версия программы: 1.2.3 (Web / iOS)</div>
-      <div style="font-size:13px;color:#D5E3E4;text-align:justify">Утилита для онлайн-мониторинга и расчёта расхода электроэнергии (кВт·ч) и затрат в рублях по графику модуляции отопительного котла с разделением на дневной, ночной и общий тарифы.</div>
-      <div class="warn-red"><b>ℹ Правовая информация</b><br>Приложение является независимой разработкой для личного некоммерческого использования и не связано с ООО «Микро Лайн». Все упомянутые товарные знаки (включая ZONT и др.) принадлежат их законным правообладателям. Все расчёты носят справочный характер и не являются показаниями коммерческого прибора учёта. Учётные данные хранятся исключительно локально на устройстве пользователя.</div>
+      <div style="color:var(--gold);font-weight:600;font-size:13px">Версия программы: 1.3.0 (Web / iOS)</div>
+      <div style="font-size:13px;color:#D5E3E4;text-align:justify">Независимая утилита для онлайн-мониторинга и расчёта расхода электроэнергии (кВт·ч) и затрат в рублях по графику модуляции котла с разделением на дневной, ночной и общий тарифы.</div>
+      <div class="warn-red"><b>ℹ Правовая информация</b><br>Приложение является независимой разработкой для личного некоммерческого использования и не связано с ООО «Микро Лайн» и ООО «Зонт Онлайн». Все упомянутые товарные знаки (включая ZONT и др.) принадлежат их законным правообладателям. Все расчёты носят справочный характер и не являются показаниями коммерческого прибора учёта. Учётные данные хранятся исключительно локально на устройстве пользователя.</div>
       <a class="btn" style="background:#fff;color:var(--dark);text-decoration:none" href="https://yandex.ru" target="_blank">✉ Обратная связь / Предложить идею</a>
       <button class="btn gold" onclick="closeModal('modalAbout')">Закрыть</button>
     </div>
   </div>
+
 <script src="app.js"></script>
 </body>
 </html>
+
