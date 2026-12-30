@@ -126,7 +126,7 @@ function updateDeviceHeader(liveMod = 0) {
     mainEl.innerHTML = "Горелка активна";
     mainEl.style.color = "#FFAB91";
   } else {
-    mainEl.innerHTML = "Режим ожидания";
+    mainEl.innerHTML = "Нагрев выключен";
     mainEl.style.color = "var(--muted)";
   }
   $("btnSwitchAcc").textContent = hasTok ? "Сменить" : "Войти";
