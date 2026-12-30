@@ -412,13 +412,14 @@ function renderResult(r) {
   const avgKw = kw * (r.avg / 100) * kpd;
   $("tileAvg").textContent = kw > 0 ? `${r.avg.toFixed(1)}% • ${avgKw.toFixed(2)} кВт` : `${r.avg.toFixed(1)}%`;
 
-  if (r.maxM !== undefined) {
-    $("tilePeakWrap").classList.remove("hidden");
+    if (r.maxM !== undefined) {
+    $("peakTileBox").classList.remove("hidden");
     const peakKw = kw * (r.maxM / 100) * kpd;
     $("tilePeak").textContent = kw > 0 ? `${Math.round(r.maxM)}% • ${peakKw.toFixed(1)} кВт` : `${Math.round(r.maxM)}%`;
   } else {
-    $("tilePeakWrap").classList.add("hidden");
+    $("peakTileBox").classList.add("hidden");
   }
+
 
   if (r.forecast) {
     $("resForecast").textContent = `Прогноз до конца месяца: ~${r.forecast.toFixed(2)} ₽`;
