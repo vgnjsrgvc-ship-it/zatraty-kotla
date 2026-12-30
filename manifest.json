@@ -1,10 +1,10 @@
 {
-  "name": "Учёт котла • ZONT Online",
+  "name": "Учёт котла",
   "short_name": "Учёт котла",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0E1F21",
-  "theme_color": "#0E1F21",
+  "background_color": "#070E10",
+  "theme_color": "#070E10",
   "icons": [
     {
       "src": "icon.png",
