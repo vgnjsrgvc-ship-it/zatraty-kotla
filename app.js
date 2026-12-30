@@ -1,7 +1,7 @@
 const ZONT_CLIENT = "ZatratyKotla";
 const ZONT_BASE = "/api/zont";
 
-let curTab = 0, curOffset = 0, lastResult = null, scrBitmap = null;
+let curTab = 0, curOffset = -1, lastResult = null, scrBitmap = null;
 
 const $ = id => document.getElementById(id);
 const num = v => parseFloat(String(v || "").replace(",", ".")) || 0;
@@ -10,24 +10,29 @@ const optNum = v => { const s = String(v || "").trim().replace(",", "."); return
 function getStore(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } }
 function setStore(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 
-let cfg = getStore("zont_cfg", { kw: "", kpd: "", dTar: "", nTar: "", sTar: "", topPct: "", mDay: "", mNight: "", mTotal: "", mEndDay: "", mEndNight: "", mEndTotal: "", token: "", devId: 0, devName: "Подключить ZONT" });
+let cfg = getStore("zont_cfg", { kw: "", kpd: "", dTar: "", nTar: "", sTar: "", topPct: "", city: "", mDay: "", mNight: "", mTotal: "", mEndDay: "", mEndNight: "", mEndTotal: "", token: "", devId: 0, devName: "Подключить ZONT" });
 let accounts = getStore("zont_accs", []);
 let historyList = getStore("zont_hist", []);
 
 window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(() => {
+    const sp = $("splashScreen");
+    if (sp) { sp.classList.add("fade-out"); setTimeout(() => sp.remove(), 600); }
+  }, 1600);
+
   const fbLink = document.querySelector("#modalAbout a.btn");
-   if (fbLink) fbLink.href = "https://" + "forms.yandex.ru/u/" + "6b3277b59029023c866b339a";
+  if (fbLink) fbLink.href = "https://" + "forms.yandex.ru/u/" + "6b3277b59029023c866b339a";
 
   const donLink = document.querySelector("a.circle-btn");
   if (donLink) donLink.href = "https://" + "dalink.to/" + "modulycia";
 
-  $("inKw").value = cfg.kw; $("inKpd").value = cfg.kpd;
-  $("inDayTar").value = cfg.dTar; $("inNightTar").value = cfg.nTar; $("inSingleTar").value = cfg.sTar;
-  $("inTopPct").value = cfg.topPct;
-  $("mDay").value = cfg.mDay; $("mNight").value = cfg.mNight; $("mTotal").value = cfg.mTotal;
-  $("mEndDay").value = cfg.mEndDay; $("mEndNight").value = cfg.mEndNight; $("mEndTotal").value = cfg.mEndTotal;
+  $("inKw").value = cfg.kw || ""; $("inKpd").value = cfg.kpd || "";
+  $("inDayTar").value = cfg.dTar || ""; $("inNightTar").value = cfg.nTar || ""; $("inSingleTar").value = cfg.sTar || "";
+  $("inTopPct").value = cfg.topPct || ""; $("inCity").value = cfg.city || "";
+  $("mDay").value = cfg.mDay || ""; $("mNight").value = cfg.mNight || ""; $("mTotal").value = cfg.mTotal || "";
+  $("mEndDay").value = cfg.mEndDay || ""; $("mEndNight").value = cfg.mEndNight || ""; $("mEndTotal").value = cfg.mEndTotal || "";
   $("inDate").value = fmtDate(new Date());
-  updateDeviceHeader();
+  updateDeviceHeader(0);
   updateMeterUI();
   renderHistory();
   if (!localStorage.getItem("zont_welcome_ok")) openModal("modalWelcome");
@@ -40,7 +45,7 @@ function closeModal(id) { $(id).classList.add("hidden"); }
 function saveCfg() {
   cfg.kw = $("inKw").value; cfg.kpd = $("inKpd").value;
   cfg.dTar = $("inDayTar").value; cfg.nTar = $("inNightTar").value; cfg.sTar = $("inSingleTar").value;
-  cfg.topPct = $("inTopPct").value;
+  cfg.topPct = $("inTopPct").value; cfg.city = $("inCity").value;
   cfg.mDay = $("mDay").value; cfg.mNight = $("mNight").value; cfg.mTotal = $("mTotal").value;
   cfg.mEndDay = $("mEndDay").value; cfg.mEndNight = $("mEndNight").value; cfg.mEndTotal = $("mEndTotal").value;
   setStore("zont_cfg", cfg);
@@ -49,8 +54,8 @@ function saveCfg() {
 }
 
 function updateMeterUI() {
-  const hasStart = (cfg.mDay + cfg.mNight + cfg.mTotal).trim() !== "";
-  const hasEnd = (cfg.mEndDay + cfg.mEndNight + cfg.mEndTotal).trim() !== "";
+  const hasStart = ((cfg.mDay || "") + (cfg.mNight || "") + (cfg.mTotal || "")).trim() !== "";
+  const hasEnd = ((cfg.mEndDay || "") + (cfg.mEndNight || "") + (cfg.mEndTotal || "")).trim() !== "";
   $("meterActiveTag").classList.toggle("hidden", !hasStart);
   $("btnRollMeter").classList.toggle("hidden", !hasEnd);
 }
@@ -61,10 +66,11 @@ function rollMeterPeriod() {
   saveCfg();
   alert("Показания перенесены в «Было» для нового периода");
 }
+
 function setTab(idx) {
   curTab = idx;
-  $("tab0").className = idx === 0 ? "btn gold" : "btn";
-  $("tab1").className = idx === 1 ? "btn gold" : "btn";
+  $("tab0").className = idx === 0 ? "seg-btn gold" : "seg-btn";
+  $("tab1").className = idx === 1 ? "seg-btn gold" : "seg-btn";
   $("onlineBox").classList.toggle("hidden", idx !== 0);
   $("scrBox").classList.toggle("hidden", idx !== 1);
   $("topPctWrap").classList.toggle("hidden", idx !== 1);
@@ -76,8 +82,7 @@ function toggleSettings(forceOpen) {
   const card = $("settingsCard");
   const isOpen = forceOpen === true ? true : card.classList.contains("hidden");
   card.classList.toggle("hidden", !isOpen);
-  $("btnGear").className = isOpen ? "btn red-active" : "btn";
-  $("btnGear").style.color = isOpen ? "#EF5350" : "#F3C55B";
+  $("btnGear").className = isOpen ? "gear-btn red-active" : "gear-btn";
 }
 
 function toggleMeter() {
@@ -88,11 +93,44 @@ function toggleMeter() {
   $("meterArrow").textContent = open ? "▴" : "▾";
 }
 
-function updateDeviceHeader() {
-  $("devTitle").textContent = cfg.token ? cfg.devName : "Подключить ZONT";
-  $("devSub").textContent = cfg.token ? `Аккаунтов: ${accounts.length} • Нажмите для смены` : "Нажмите, чтобы войти или добавить аккаунт";
-}
+function updateDeviceHeader(liveMod = 0) {
+  const hasTok = Boolean(cfg.token);
+  const isBurn = hasTok && liveMod > 0.5;
+  document.body.classList.toggle("burning", isBurn);
+  $("statusDot").style.background = hasTok ? "var(--cyan)" : "var(--muted)";
+  $("statusLabel").style.color = hasTok ? "var(--cyan)" : "var(--muted)";
+  $("statusLabel").textContent = hasTok ? "ТЕЛЕМЕТРИЯ • ОНЛАЙН" : "АВТОНОМНЫЙ РЕЖИМ";
 
+  const gauge = $("reactorGauge");
+  const txt = $("reactorTxt");
+  if (!hasTok) {
+    gauge.className = "reactor";
+    gauge.style.setProperty("--deg", "0deg");
+    txt.textContent = "♨";
+  } else {
+    const pct = Math.max(0, Math.min(100, Math.round(liveMod)));
+    gauge.className = isBurn ? "reactor burn" : "reactor";
+    gauge.style.setProperty("--deg", (pct * 3.6) + "deg");
+    txt.textContent = pct + "%";
+  }
+
+  const kwNow = num(cfg.kw) * (liveMod / 100) * (num(cfg.kpd) || 1.0);
+  const mainEl = $("liveMainText");
+  if (!hasTok) {
+    mainEl.innerHTML = "Подключить ZONT";
+    mainEl.style.color = "#fff";
+  } else if (isBurn && kwNow > 0) {
+    mainEl.innerHTML = `Потребление сейчас:<br>${kwNow.toFixed(2)} кВт`;
+    mainEl.style.color = "#FFAB91";
+  } else if (isBurn) {
+    mainEl.innerHTML = "Горелка активна";
+    mainEl.style.color = "#FFAB91";
+  } else {
+    mainEl.innerHTML = "Режим ожидания";
+    mainEl.style.color = "var(--muted)";
+  }
+  $("btnSwitchAcc").textContent = hasTok ? "Сменить" : "Войти";
+}
 function openAccountModal() {
   renderAccountsList();
   $("accErr").classList.add("hidden");
@@ -106,8 +144,8 @@ function renderAccountsList() {
     const isCur = acc.devId === cfg.devId;
     const div = document.createElement("div");
     div.className = "meter-toggle row between";
-    if (isCur) div.style.borderColor = "#F3C55B";
-    div.innerHTML = `<div style="cursor:pointer;flex:1" onclick="selectAcc('${acc.id}')"><b style="color:${isCur ? '#F3C55B' : '#fff'}">${acc.devName}</b><div style="font-size:11px;color:#8FA8AA">${acc.login || "Токен"}</div></div><button style="background:none;border:none;color:#E57373;font-size:12px;cursor:pointer" onclick="delAcc('${acc.id}')">Удалить</button>`;
+    if (isCur) div.style.borderColor = "var(--gold)";
+    div.innerHTML = `<div style="cursor:pointer;flex:1" onclick="selectAcc('${acc.id}')"><b style="color:${isCur ? '#F3C55B' : '#fff'}">${acc.devName}</b><div style="font-size:11px;color:#839FA3">${acc.login || "Токен"}</div></div><button style="background:none;border:none;color:#E57373;font-size:12px;cursor:pointer" onclick="delAcc('${acc.id}')">Удалить</button>`;
     box.appendChild(div);
   });
 }
@@ -116,7 +154,7 @@ function selectAcc(id) {
   const a = accounts.find(x => x.id === id);
   if (!a) return;
   cfg.token = a.token; cfg.devId = a.devId; cfg.devName = a.devName;
-  setStore("zont_cfg", cfg); updateDeviceHeader(); closeModal("modalAccount"); loadZont(curOffset);
+  setStore("zont_cfg", cfg); updateDeviceHeader(0); closeModal("modalAccount"); loadZont(curOffset < 0 ? 0 : curOffset);
 }
 
 function delAcc(id) {
@@ -124,7 +162,7 @@ function delAcc(id) {
   if (!accounts.some(x => x.devId === cfg.devId)) {
     const n = accounts[0];
     cfg.token = n ? n.token : ""; cfg.devId = n ? n.devId : 0; cfg.devName = n ? n.devName : "Подключить ZONT";
-    setStore("zont_cfg", cfg); updateDeviceHeader();
+    setStore("zont_cfg", cfg); updateDeviceHeader(0);
   }
   renderAccountsList();
 }
@@ -146,7 +184,6 @@ async function zontRequest(path, opts = {}) {
   }
 }
 
-
 async function connectZont() {
   const login = $("inLogin").value.trim();
   const pass = $("inPass").value;
@@ -163,20 +200,19 @@ async function connectZont() {
       $("inToken").value = tok;
     }
     const dRes = await zontRequest("/api/devices", { headers: { "X-ZONT-Token": tok }, body: JSON.stringify({ load_io: true }) });
-            if (!dRes.ok || !dRes.devices || !dRes.devices.length) throw new Error("Контроллеры ZONT не найдены");
-
+    if (!dRes.ok || !dRes.devices || !dRes.devices.length) throw new Error("Контроллеры ZONT не найдены");
 
     const box = $("devSelectBox"); box.innerHTML = ""; box.classList.remove("hidden");
     dRes.devices.forEach(d => {
       const b = document.createElement("div");
-      b.className = "meter-toggle"; b.style.borderColor = "#F3C55B";
-      b.innerHTML = `<b>${d.name || "ZONT #" + d.id}</b><div style="font-size:11px;color:#8FA8AA">ID: ${d.id}</div>`;
+      b.className = "meter-toggle"; b.style.borderColor = "var(--gold)";
+      b.innerHTML = `<b>${d.name || "ZONT #" + d.id}</b><div style="font-size:11px;color:#839FA3">ID: ${d.id}</div>`;
       b.onclick = () => {
         const pid = d.id + "_" + tok.slice(0, 6);
         accounts = [{ id: pid, login, token: tok, devId: d.id, devName: d.name || "ZONT #" + d.id }, ...accounts.filter(x => x.id !== pid)];
         setStore("zont_accs", accounts);
         cfg.token = tok; cfg.devId = d.id; cfg.devName = d.name || "ZONT #" + d.id;
-        setStore("zont_cfg", cfg); updateDeviceHeader(); closeModal("modalAccount"); loadZont(0);
+        setStore("zont_cfg", cfg); updateDeviceHeader(0); closeModal("modalAccount"); loadZont(0);
       };
       box.appendChild(b);
     });
@@ -187,6 +223,24 @@ async function connectZont() {
     $("btnLogin").disabled = false; $("btnLogin").textContent = "Войти";
   }
 }
+
+async function fetchCityTemp(city) {
+  const q = (city || "").trim();
+  if (!q) return null;
+  try {
+    const host = "open-meteo.com";
+    const g = await fetch(`https://geocoding-api.${host}/v1/search?name=${encodeURIComponent(q)}&count=1&language=ru&format=json`).then(r => r.json());
+    if (!g.results || !g.results.length) return null;
+    const { latitude, longitude } = g.results[0];
+    const w = await fetch(`https://api.${host}/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m`).then(r => r.json());
+
+
+
+    const t = w.current && w.current.temperature_2m;
+    return typeof t === "number" ? t.toFixed(1) : null;
+  } catch { return null; }
+}
+
 async function fetchLiveMod(token, devId, fallback) {
   try {
     const nowSec = Math.floor(Date.now() / 1000);
@@ -198,11 +252,8 @@ async function fetchLiveMod(token, devId, fallback) {
     const arr = (tw && tw.ot && tw.ot.rml) || (tw && tw.boiler_work_time) || [];
     if (!arr.length) return fallback;
     return Math.max(0, Math.min(100, arr[arr.length - 1][1]));
-  } catch {
-    return fallback;
-  }
+  } catch { return fallback; }
 }
-
 async function loadZont(offset) {
   if (!cfg.token || !cfg.devId) { openAccountModal(); return; }
   const kw = num(cfg.kw);
@@ -210,12 +261,13 @@ async function loadZont(offset) {
   if (kw <= 0 || !hasTar) { openModal("modalSetup"); return; }
 
   curOffset = offset;
+  const names = ["Сегодня", "Вчера", "Неделя", "Месяц"];
   [0, 1, 2, 3].forEach(i => {
     const b = $("btnP" + i);
-    b.className = i === 0 ? (offset === 0 ? "btn gold" : "btn dark") : (offset === i ? "btn sm gold" : "btn sm dark");
+    b.className = offset === i ? "seg-btn gold" : "seg-btn";
+    b.textContent = offset === i ? "..." : names[i];
   });
   $("onlineErr").classList.add("hidden");
-  $("btnP0").textContent = offset === 0 ? "Загрузка данных..." : "↻ Сегодня (с 00:00)";
 
   const cNow = new Date();
   const nowSec = Math.floor(cNow.getTime() / 1000);
@@ -244,7 +296,7 @@ async function loadZont(offset) {
     const tw = devData.thermostat_work;
     if (!tw) throw new Error("Данные работы котла не найдены");
     const pts = (tw.ot && tw.ot.rml) || tw.boiler_work_time;
-    if (!pts || !pts.length) throw new Error("График модуляции не найден в архиве (проверьте цифровую шину)");
+    if (!pts || !pts.length) throw new Error("График модуляции не найден (проверьте цифровую шину)");
 
     const absTimes = new Array(pts.length);
     const vals = new Array(pts.length);
@@ -278,9 +330,7 @@ async function loadZont(offset) {
 
     const lastVal = vals[pts.length - 1];
     const liveM = offset === 0 ? lastVal : await fetchLiveMod(cfg.token, cfg.devId, lastVal);
-    const badge = $("liveBadge"); badge.classList.remove("hidden");
-    badge.textContent = `Модуляция: ${Math.round(liveM)}%`;
-    badge.className = liveM > 0.5 ? "badge burn" : "badge";
+    updateDeviceHeader(liveM);
 
     let forecast = null;
     if (offset === 3 && sumDt > 3600) {
@@ -288,25 +338,92 @@ async function loadZont(offset) {
       forecast = ((dKwh * dTar + nKwh * nTar) / (sumDt / 86400)) * daysInMonth;
     }
 
-    lastResult = { label, dKwh, nKwh, dRub: dKwh * dTar, nRub: nKwh * nTar, avg: sumDt ? sumM / sumDt : 0, maxM, forecast, isSingle };
+    const step = Math.max(1, Math.floor(vals.length / 60));
+    const spark = new Array();
+    for (let i = 0; i < vals.length; i += step) spark.push(vals[i]);
+
+    lastResult = { label, offset, dKwh, nKwh, dRub: dKwh * dTar, nRub: nKwh * nTar, avg: sumDt ? sumM / sumDt : 0, maxM, forecast, isSingle, spark };
     renderResult(lastResult);
+
+    if (cfg.city && cfg.city.trim()) {
+      fetchCityTemp(cfg.city).then(t => { if (t !== null) $("inTemp").value = t; });
+    }
   } catch (e) {
     $("onlineErr").textContent = e.message; $("onlineErr").classList.remove("hidden");
   } finally {
-    $("btnP0").textContent = "↻ Сегодня (с 00:00)";
+    [0, 1, 2, 3].forEach(i => { $("btnP" + i).textContent = names[i]; });
   }
 }
+function drawSparkline(pts) {
+  const cv = $("sparkCanvas");
+  if (!pts || pts.length < 2) { cv.classList.add("hidden"); return; }
+  cv.classList.remove("hidden");
+  const ctx = cv.getContext("2d");
+  const w = cv.width, h = cv.height;
+  ctx.clearRect(0, 0, w, h);
+  const stepX = w / (pts.length - 1);
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "rgba(243,197,91,0.34)");
+  grad.addColorStop(1, "rgba(243,197,91,0.0)");
+
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  pts.forEach((v, i) => {
+    const x = i * stepX;
+    const y = h - 8 - (Math.max(0, Math.min(100, v)) / 100) * (h - 16);
+    ctx.lineTo(x, y);
+  });
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.beginPath();
+  pts.forEach((v, i) => {
+    const x = i * stepX;
+    const y = h - 8 - (Math.max(0, Math.min(100, v)) / 100) * (h - 16);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = "#F3C55B";
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  const lastY = h - 8 - (Math.max(0, Math.min(100, pts[pts.length - 1])) / 100) * (h - 16);
+  ctx.beginPath();
+  ctx.arc(w - 3, lastY, 4, 0, Math.PI * 2);
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+}
+
 function renderResult(r) {
   $("resCard").classList.remove("hidden");
   $("resTitle").textContent = r.label;
   const totKwh = r.dKwh + r.nKwh, totRub = r.dRub + r.nRub;
-  $("resRub").textContent = totRub.toFixed(2) + " ₽";
-  $("resSub").textContent = r.maxM !== undefined
-    ? `Расход: ${totKwh.toFixed(2)} кВт·ч • Средняя: ${r.avg.toFixed(1)}% • Макс: ${Math.round(r.maxM)}%`
-    : `Расход: ${totKwh.toFixed(2)} кВт·ч • Средняя модуляция: ${r.avg.toFixed(1)}%`;
+  const parts = totRub.toFixed(2).split(".");
+  $("resRub").innerHTML = `${parts[0]}<span style="font-size:24px;color:#B8CED1;font-weight:600">.${parts[1]} ₽</span>`;
 
-  if (r.forecast) { $("resForecast").textContent = `Ориентировочный прогноз за месяц: ~${r.forecast.toFixed(2)} ₽`; $("resForecast").classList.remove("hidden"); }
-  else $("resForecast").classList.add("hidden");
+  drawSparkline(r.spark);
+
+  const kwhPrefix = r.offset === 0 ? "Текущий расход" : (r.offset === undefined ? "Расход за сутки" : "Расход за период");
+  $("resSub").textContent = `${kwhPrefix}: ${totKwh.toFixed(2)} кВт·ч`;
+
+  const kw = num(cfg.kw), kpd = num(cfg.kpd) || 1.0;
+  const avgKw = kw * (r.avg / 100) * kpd;
+  $("tileAvg").textContent = kw > 0 ? `${r.avg.toFixed(1)}% • ${avgKw.toFixed(2)} кВт` : `${r.avg.toFixed(1)}%`;
+
+  if (r.maxM !== undefined) {
+    $("tilePeakWrap").classList.remove("hidden");
+    const peakKw = kw * (r.maxM / 100) * kpd;
+    $("tilePeak").textContent = kw > 0 ? `${Math.round(r.maxM)}% • ${peakKw.toFixed(1)} кВт` : `${Math.round(r.maxM)}%`;
+  } else {
+    $("tilePeakWrap").classList.add("hidden");
+  }
+
+  if (r.forecast) {
+    $("resForecast").textContent = `Прогноз до конца месяца: ~${r.forecast.toFixed(2)} ₽`;
+    $("resForecast").classList.remove("hidden");
+  } else $("resForecast").classList.add("hidden");
 
   const sD = optNum(cfg.mDay), sN = optNum(cfg.mNight), sT = optNum(cfg.mTotal);
   const eD = optNum(cfg.mEndDay), eN = optNum(cfg.mEndNight), eT = optNum(cfg.mEndTotal);
@@ -316,13 +433,16 @@ function renderResult(r) {
   const mVal = dT !== null ? dT : ((dD !== null || dN !== null) ? (dD || 0) + (dN || 0) : null);
   if (mVal !== null) {
     const delta = mVal - totKwh;
-    $("resMeter").textContent = `Счётчик за период: ${mVal.toFixed(2)} кВт·ч • Прочие приборы: ${delta >= 0 ? "+" : ""}${delta.toFixed(2)} кВт·ч`;
+    $("resMeter").textContent = `Счётчик: ${mVal.toFixed(2)} кВт·ч • Прочее: ${delta >= 0 ? "+" : ""}${delta.toFixed(2)} кВт·ч`;
     $("resMeter").classList.remove("hidden");
   } else $("resMeter").classList.add("hidden");
 
   $("dnSplit").classList.toggle("hidden", r.isSingle);
   $("resDayRub").textContent = r.dRub.toFixed(2) + " ₽"; $("resDayKwh").textContent = r.dKwh.toFixed(2) + " кВт·ч";
   $("resNightRub").textContent = r.nRub.toFixed(2) + " ₽"; $("resNightKwh").textContent = r.nKwh.toFixed(2) + " кВт·ч";
+  const share = totRub > 0 ? Math.max(4, Math.min(96, (r.dRub / totRub) * 100)) : 50;
+  $("barDay").style.width = share + "%";
+  $("barNight").style.width = (100 - share) + "%";
 }
 
 function handleImage(ev) {
@@ -367,7 +487,7 @@ function runScreenCalc() {
     if (hr >= 7 && hr < 23) dKwh += e; else nKwh += e;
     sumM += pct; cols++;
   }
-  lastResult = { label: "Расчёт по скриншоту (24 ч)", dKwh, nKwh, dRub: dKwh * dTar, nRub: nKwh * nTar, avg: cols ? sumM / cols : 0, isSingle };
+  lastResult = { label: "Расчёт по скриншоту (24 ч)", dKwh, nKwh, dRub: dKwh * dTar, nRub: nKwh * nTar, avg: cols ? sumM / cols : 0, isSingle, spark: new Array() };
   renderResult(lastResult);
 }
 
@@ -384,12 +504,12 @@ function renderHistory() {
   const box = $("historyList"); box.innerHTML = "";
   historyList.forEach(r => {
     const div = document.createElement("div"); div.className = "meter-toggle row between";
-    div.innerHTML = `<div><b>${r.date}</b> ${r.temp ? "• " + r.temp + "°C" : ""}<div style="font-size:11px;color:#8FA8AA">${r.kwh.toFixed(2)} кВт·ч • ср. ${r.avg.toFixed(1)}%</div></div><b style="color:#F3C55B">${r.rub.toFixed(2)} ₽</b>`;
+    div.innerHTML = `<div><b>${r.date}</b> ${r.temp ? "• " + r.temp + "°C" : ""}<div style="font-size:11px;color:#839FA3">${r.kwh.toFixed(2)} кВт·ч • ср. ${r.avg.toFixed(1)}%</div></div><b style="color:#F3C55B">${r.rub.toFixed(2)} ₽</b>`;
     box.appendChild(div);
   });
 }
 
-function clearHistory() { if (confirm("Очистить всю историю?")) { historyList = []; setStore("zont_hist", []); renderHistory(); } }
+function clearHistory() { if (confirm("Очистить всю историю?")) { historyList = new Array(); setStore("zont_hist", historyList); renderHistory(); } }
 
 function copyReport() {
   if (!lastResult) return;
