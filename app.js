@@ -10,9 +10,10 @@ const optNum = v => { const s = String(v || "").trim().replace(",", "."); return
 function getStore(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } }
 function setStore(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 
-let cfg = getStore("zont_cfg", { kw: "", kpd: "", dTar: "", nTar: "", sTar: "", topPct: "", city: "", mDay: "", mNight: "", mTotal: "", mEndDay: "", mEndNight: "", mEndTotal: "", token: "", devId: 0, devName: "Подключить ZONT" });
+let cfg = getStore("zont_cfg", { isGasMode: false, kw: "", kpd: "", dTar: "", nTar: "", sTar: "", gasFlow: "", gasTariff: "", topPct: "", city: "", mDay: "", mNight: "", mTotal: "", mEndDay: "", mEndNight: "", mEndTotal: "", mStartDate: "", mEndDate: "", gMeterStart: "", gMeterEnd: "", token: "", devId: 0, devName: "Подключить ZONT" });
 let accounts = getStore("zont_accs", []);
 let historyList = getStore("zont_hist", []);
+let citySearchTimer = null;
 
 window.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => {
@@ -28,10 +29,14 @@ window.addEventListener("DOMContentLoaded", () => {
 
   $("inKw").value = cfg.kw || ""; $("inKpd").value = cfg.kpd || "";
   $("inDayTar").value = cfg.dTar || ""; $("inNightTar").value = cfg.nTar || ""; $("inSingleTar").value = cfg.sTar || "";
+  $("inGasFlow").value = cfg.gasFlow || ""; $("inGasTariff").value = cfg.gasTariff || "";
   $("inTopPct").value = cfg.topPct || ""; $("inCity").value = cfg.city || "";
   $("mDay").value = cfg.mDay || ""; $("mNight").value = cfg.mNight || ""; $("mTotal").value = cfg.mTotal || "";
   $("mEndDay").value = cfg.mEndDay || ""; $("mEndNight").value = cfg.mEndNight || ""; $("mEndTotal").value = cfg.mEndTotal || "";
+  $("mStartDate").value = cfg.mStartDate || ""; $("mEndDate").value = cfg.mEndDate || "";
+  $("gMeterStart").value = cfg.gMeterStart || ""; $("gMeterEnd").value = cfg.gMeterEnd || "";
   $("inDate").value = fmtDate(new Date());
+  applyFuelModeUI(Boolean(cfg.isGasMode));
   updateDeviceHeader(0);
   updateMeterUI();
   renderHistory();
@@ -42,29 +47,59 @@ function acceptWelcome() { localStorage.setItem("zont_welcome_ok", "1"); closeMo
 function openModal(id) { $(id).classList.remove("hidden"); }
 function closeModal(id) { $(id).classList.add("hidden"); }
 
+function applyFuelModeUI(isGas) {
+  $("modeBtnElec").className = !isGas ? "seg-btn gold" : "seg-btn";
+  $("modeBtnGas").className = isGas ? "seg-btn gold" : "seg-btn";
+  $("elecFields").classList.toggle("hidden", isGas);
+  $("gasFields").classList.toggle("hidden", !isGas);
+  $("elecMeterInputs").classList.toggle("hidden", isGas);
+  $("gasMeterInputs").classList.toggle("hidden", !isGas);
+  updateMeterUI();
+}
+
+function setFuelMode(isGas) {
+  cfg.isGasMode = Boolean(isGas);
+  setStore("zont_cfg", cfg);
+  applyFuelModeUI(cfg.isGasMode);
+  updateDeviceHeader(0);
+  if (curTab === 0 && curOffset >= 0) loadZont(curOffset);
+}
+
 function saveCfg() {
   cfg.kw = $("inKw").value; cfg.kpd = $("inKpd").value;
   cfg.dTar = $("inDayTar").value; cfg.nTar = $("inNightTar").value; cfg.sTar = $("inSingleTar").value;
+  cfg.gasFlow = $("inGasFlow").value; cfg.gasTariff = $("inGasTariff").value;
   cfg.topPct = $("inTopPct").value; cfg.city = $("inCity").value;
   cfg.mDay = $("mDay").value; cfg.mNight = $("mNight").value; cfg.mTotal = $("mTotal").value;
   cfg.mEndDay = $("mEndDay").value; cfg.mEndNight = $("mEndNight").value; cfg.mEndTotal = $("mEndTotal").value;
+  cfg.mStartDate = $("mStartDate").value; cfg.mEndDate = $("mEndDate").value;
+  cfg.gMeterStart = $("gMeterStart").value; cfg.gMeterEnd = $("gMeterEnd").value;
   setStore("zont_cfg", cfg);
   updateMeterUI();
   if (lastResult) renderResult(lastResult);
 }
 
 function updateMeterUI() {
-  const hasStart = ((cfg.mDay || "") + (cfg.mNight || "") + (cfg.mTotal || "")).trim() !== "";
-  const hasEnd = ((cfg.mEndDay || "") + (cfg.mEndNight || "") + (cfg.mEndTotal || "")).trim() !== "";
+  const hasStart = cfg.isGasMode
+    ? (cfg.gMeterStart || "").trim() !== ""
+    : ((cfg.mDay || "") + (cfg.mNight || "") + (cfg.mTotal || "")).trim() !== "";
+  const hasEnd = cfg.isGasMode
+    ? (cfg.gMeterEnd || "").trim() !== ""
+    : ((cfg.mEndDay || "") + (cfg.mEndNight || "") + (cfg.mEndTotal || "")).trim() !== "";
   $("meterActiveTag").classList.toggle("hidden", !hasStart);
   $("btnRollMeter").classList.toggle("hidden", !hasEnd);
 }
 
 function rollMeterPeriod() {
-  $("mDay").value = $("mEndDay").value; $("mNight").value = $("mEndNight").value; $("mTotal").value = $("mEndTotal").value;
-  $("mEndDay").value = ""; $("mEndNight").value = ""; $("mEndTotal").value = "";
+  if (cfg.isGasMode) {
+    $("gMeterStart").value = $("gMeterEnd").value; $("gMeterEnd").value = "";
+  } else {
+    $("mDay").value = $("mEndDay").value; $("mNight").value = $("mEndNight").value; $("mTotal").value = $("mEndTotal").value;
+    $("mEndDay").value = ""; $("mEndNight").value = ""; $("mEndTotal").value = "";
+  }
+  if ($("mEndDate").value.trim()) { $("mStartDate").value = $("mEndDate").value; $("mEndDate").value = ""; }
   saveCfg();
-  alert("Показания перенесены в «Было» для нового периода");
+  alert("Показания и дата перенесены в «Было» для нового периода");
 }
 
 function setTab(idx) {
@@ -79,10 +114,66 @@ function setTab(idx) {
 }
 
 function toggleSettings(forceOpen) {
-  const card = $("settingsCard");
-  const isOpen = forceOpen === true ? true : card.classList.contains("hidden");
-  card.classList.toggle("hidden", !isOpen);
+  const modal = $("modalSettings");
+  const isOpen = forceOpen === true ? true : modal.classList.contains("hidden");
+  modal.classList.toggle("hidden", !isOpen);
   $("btnGear").className = isOpen ? "gear-btn red-active" : "gear-btn";
+  if (isOpen) $("citySavedHint").classList.add("hidden");
+}
+
+function parseDateMs(str) {
+  const m = String(str || "").trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if (!m) return null;
+  const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 0, 0, 0, 0);
+  return isNaN(d.getTime()) ? null : d.getTime();
+}
+
+function closeSettingsModal() {
+  closeModal("modalSettings");
+  $("btnGear").className = "gear-btn";
+  $("citySuggestions").classList.add("hidden");
+  const sMs = parseDateMs(cfg.mStartDate);
+  const eMs = parseDateMs(cfg.mEndDate);
+  const hasMeterVals = cfg.isGasMode
+    ? ((cfg.gMeterStart || "").trim() !== "" && (cfg.gMeterEnd || "").trim() !== "")
+    : (((cfg.mDay || "").trim() !== "" && (cfg.mEndDay || "").trim() !== "") ||
+       ((cfg.mNight || "").trim() !== "" && (cfg.mEndNight || "").trim() !== "") ||
+       ((cfg.mTotal || "").trim() !== "" && (cfg.mEndTotal || "").trim() !== ""));
+  if (hasMeterVals && sMs !== null && eMs !== null && eMs >= sMs) {
+    loadZont(0, [sMs, eMs + 86399000]);
+  }
+}
+
+function onCityInput(val) {
+  $("citySavedHint").classList.add("hidden");
+  saveCfg();
+  clearTimeout(citySearchTimer);
+  const q = (val || "").trim();
+  const box = $("citySuggestions");
+  if (q.length < 2) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  citySearchTimer = setTimeout(async () => {
+    try {
+      const host = "open-meteo.com";
+      const r = await fetch(`https://geocoding-api.${host}/v1/search?name=${encodeURIComponent(q)}&count=5&language=ru&format=json`).then(x => x.json());
+      const list = (r && r.results) || [];
+      box.innerHTML = "";
+      if (!list.length) { box.classList.add("hidden"); return; }
+      list.forEach((item, idx) => {
+        const label = [item.name, item.admin1, item.country].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ");
+        const row = document.createElement("div");
+        row.style.cssText = "padding:10px 12px;font-size:13px;cursor:pointer;color:#fff;" + (idx < list.length - 1 ? "border-bottom:1px solid rgba(255,255,255,0.08);" : "");
+        row.textContent = "📍 " + label;
+        row.onclick = () => {
+          $("inCity").value = item.name;
+          box.classList.add("hidden");
+          $("citySavedHint").classList.remove("hidden");
+          saveCfg();
+        };
+        box.appendChild(row);
+      });
+      box.classList.remove("hidden");
+    } catch { box.classList.add("hidden"); }
+  }, 350);
 }
 
 function toggleMeter() {
@@ -114,13 +205,16 @@ function updateDeviceHeader(liveMod = 0) {
     txt.textContent = pct + "%";
   }
 
-  const kwNow = num(cfg.kw) * (liveMod / 100) * (num(cfg.kpd) || 1.0);
+  const nomVal = cfg.isGasMode ? num(cfg.gasFlow) : num(cfg.kw);
+  const kpdVal = cfg.isGasMode ? 1.0 : (num(cfg.kpd) || 1.0);
+  const kwNow = nomVal * (liveMod / 100) * kpdVal;
+  const rateUnit = cfg.isGasMode ? "м³/ч" : "кВт";
   const mainEl = $("liveMainText");
   if (!hasTok) {
     mainEl.innerHTML = "Подключить контроллер";
     mainEl.style.color = "#fff";
   } else if (isBurn && kwNow > 0) {
-    mainEl.innerHTML = `Потребление сейчас:<br>${kwNow.toFixed(2)} кВт`;
+    mainEl.innerHTML = `Потребление сейчас:<br>${kwNow.toFixed(2)} ${rateUnit}`;
     mainEl.style.color = "#FFAB91";
   } else if (isBurn) {
     mainEl.innerHTML = "Горелка активна";
@@ -131,6 +225,7 @@ function updateDeviceHeader(liveMod = 0) {
   }
   $("btnSwitchAcc").textContent = hasTok ? "Сменить" : "Войти";
 }
+
 function openAccountModal() {
   renderAccountsList();
   $("accErr").classList.add("hidden");
@@ -254,18 +349,19 @@ async function fetchLiveMod(token, devId, fallback) {
     return Math.max(0, Math.min(100, arr[arr.length - 1][1]));
   } catch { return fallback; }
 }
-async function loadZont(offset) {
+async function loadZont(offset, customRange = null) {
   if (!cfg.token || !cfg.devId) { openAccountModal(); return; }
-  const kw = num(cfg.kw);
-  const hasTar = num(cfg.dTar) > 0 || num(cfg.nTar) > 0 || num(cfg.sTar) > 0;
-  if (kw <= 0 || !hasTar) { openModal("modalSetup"); return; }
+  const isGas = Boolean(cfg.isGasMode);
+  const powerVal = isGas ? num(cfg.gasFlow) : num(cfg.kw);
+  const hasTar = isGas ? num(cfg.gasTariff) > 0 : (num(cfg.dTar) > 0 || num(cfg.nTar) > 0 || num(cfg.sTar) > 0);
+  if (powerVal <= 0 || !hasTar) { openModal("modalSetup"); return; }
 
-  curOffset = offset;
+  curOffset = customRange ? -2 : offset;
   const names = ["Сегодня", "Вчера", "Неделя", "Месяц"];
   [0, 1, 2, 3].forEach(i => {
     const b = $("btnP" + i);
-    b.className = offset === i ? "seg-btn gold" : "seg-btn";
-    b.textContent = offset === i ? "..." : names[i];
+    b.className = (!customRange && offset === i) ? "seg-btn gold" : "seg-btn";
+    b.textContent = (!customRange && offset === i) ? "..." : names[i];
   });
   $("onlineErr").classList.add("hidden");
 
@@ -276,11 +372,14 @@ async function loadZont(offset) {
   else if (offset === 2) d0.setDate(d0.getDate() - 6);
   else if (offset === 3) d0.setDate(1);
 
-  const startSec = Math.floor(d0.getTime() / 1000);
-  const endSec = offset === 1 ? startSec + 86399 : nowSec;
+  const startSec = customRange ? Math.floor(customRange[0] / 1000) : Math.floor(d0.getTime() / 1000);
+  const endSec = customRange ? Math.min(nowSec, Math.floor(customRange[1] / 1000)) : (offset === 1 ? startSec + 86399 : nowSec);
   const pad = n => String(n).padStart(2, "0");
   let label = `Сегодня с 00:00 до ${pad(cNow.getHours())}:${pad(cNow.getMinutes())}`;
-  if (offset === 1) { label = "За прошедшие сутки (24 ч)"; $("inDate").value = fmtDate(d0); }
+  if (customRange) {
+    label = `Сверка со счётчиком: ${(cfg.mStartDate || "").trim()} — ${(cfg.mEndDate || "").trim()}`;
+    $("inDate").value = `${(cfg.mStartDate || "").trim()}–${(cfg.mEndDate || "").trim()}`;
+  } else if (offset === 1) { label = "За прошедшие сутки (24 ч)"; $("inDate").value = fmtDate(d0); }
   else if (offset === 2) { label = "За последние 7 дней (Неделя)"; $("inDate").value = "За неделю"; }
   else if (offset === 3) { label = `С начала месяца по ${pad(cNow.getDate())}.${pad(cNow.getMonth() + 1)}`; $("inDate").value = "С начала месяца"; }
   else { $("inDate").value = fmtDate(cNow); }
@@ -310,9 +409,9 @@ async function loadZont(offset) {
       if (v > maxM) maxM = v;
     }
 
-    const kpd = num(cfg.kpd) || 1.0;
-    const sTar = optNum(cfg.sTar);
-    const isSingle = sTar !== null && sTar > 0;
+    const kpd = isGas ? 1.0 : (num(cfg.kpd) || 1.0);
+    const sTar = isGas ? num(cfg.gasTariff) : optNum(cfg.sTar);
+    const isSingle = isGas || (sTar !== null && sTar > 0);
     const dTar = isSingle ? sTar : num(cfg.dTar);
     const nTar = isSingle ? sTar : num(cfg.nTar);
 
@@ -322,27 +421,27 @@ async function loadZont(offset) {
       const t2 = i + 1 < pts.length ? absTimes[i + 1] : endSec;
       const dt = Math.max(1, Math.min(3600, t2 - t1));
       const pct = vals[i];
-      const e = kw * (pct / 100) * (dt / 3600) * kpd;
+      const e = powerVal * (pct / 100) * (dt / 3600) * kpd;
       const hr = new Date(t1 * 1000).getHours();
       if (hr >= 7 && hr <= 22) dKwh += e; else nKwh += e;
       sumM += pct * dt; sumDt += dt;
     }
 
     const lastVal = vals[pts.length - 1];
-    const liveM = offset === 0 ? lastVal : await fetchLiveMod(cfg.token, cfg.devId, lastVal);
+    const liveM = (!customRange && offset === 0) ? lastVal : await fetchLiveMod(cfg.token, cfg.devId, lastVal);
     updateDeviceHeader(liveM);
 
     let forecast = null;
-    if (offset === 3 && sumDt > 3600) {
+    if (!customRange && offset === 3 && sumDt > 3600) {
       const daysInMonth = new Date(cNow.getFullYear(), cNow.getMonth() + 1, 0).getDate();
       forecast = ((dKwh * dTar + nKwh * nTar) / (sumDt / 86400)) * daysInMonth;
     }
 
     const step = Math.max(1, Math.floor(vals.length / 60));
-    const spark = new Array();
+    const spark = [];
     for (let i = 0; i < vals.length; i += step) spark.push(vals[i]);
 
-    lastResult = { label, offset, dKwh, nKwh, dRub: dKwh * dTar, nRub: nKwh * nTar, avg: sumDt ? sumM / sumDt : 0, maxM, forecast, isSingle, spark };
+    lastResult = { label, offset: curOffset, isGas, dKwh, nKwh, dRub: dKwh * dTar, nRub: nKwh * nTar, avg: sumDt ? sumM / sumDt : 0, maxM, forecast, isSingle, spark };
     renderResult(lastResult);
 
     if (cfg.city && cfg.city.trim()) {
@@ -354,6 +453,7 @@ async function loadZont(offset) {
     [0, 1, 2, 3].forEach(i => { $("btnP" + i).textContent = names[i]; });
   }
 }
+
 function drawSparkline(pts) {
   const cv = $("sparkCanvas");
   if (!pts || pts.length < 2) { cv.classList.add("hidden"); return; }
@@ -399,44 +499,61 @@ function drawSparkline(pts) {
 function renderResult(r) {
   $("resCard").classList.remove("hidden");
   $("resTitle").textContent = r.label;
+  const isGas = Boolean(cfg.isGasMode);
+  const unitStr = isGas ? "м³" : "кВт·ч";
+  const rateUnitStr = isGas ? "м³/ч" : "кВт";
   const totKwh = r.dKwh + r.nKwh, totRub = r.dRub + r.nRub;
   const parts = totRub.toFixed(2).split(".");
   $("resRub").innerHTML = `${parts[0]}<span style="font-size:24px;color:#B8CED1;font-weight:600">.${parts[1]} ₽</span>`;
 
   drawSparkline(r.spark);
 
-  const kwhPrefix = r.offset === 0 ? "Текущий расход" : (r.offset === undefined ? "Расход за сутки" : "Расход за период");
-  $("resSub").textContent = `${kwhPrefix}: ${totKwh.toFixed(2)} кВт·ч`;
+  const kwhPrefix = r.offset === 0 ? "Текущий расход за день" : (r.offset === undefined ? "Расход за сутки" : "Расход за период");
+  $("resSub").textContent = `${kwhPrefix}: ${totKwh.toFixed(2)} ${unitStr}`;
 
-  const kw = num(cfg.kw), kpd = num(cfg.kpd) || 1.0;
-  const avgKw = kw * (r.avg / 100) * kpd;
-  $("tileAvg").textContent = kw > 0 ? `${r.avg.toFixed(1)}% • ${avgKw.toFixed(2)} кВт` : `${r.avg.toFixed(1)}%`;
-
-    if (r.maxM !== undefined) {
-    $("peakTileBox").classList.remove("hidden");
-    const peakKw = kw * (r.maxM / 100) * kpd;
-    $("tilePeak").textContent = kw > 0 ? `${Math.round(r.maxM)}% • ${peakKw.toFixed(1)} кВт` : `${Math.round(r.maxM)}%`;
-  } else {
-    $("peakTileBox").classList.add("hidden");
-  }
-
+  const nomVal = isGas ? num(cfg.gasFlow) : num(cfg.kw);
+  const kpdVal = isGas ? 1.0 : (num(cfg.kpd) || 1.0);
+  const avgRate = nomVal * (r.avg / 100) * kpdVal;
+  $("tileAvg").textContent = nomVal > 0 ? `${r.avg.toFixed(1)}% • ${avgRate.toFixed(2)} ${rateUnitStr}` : `${r.avg.toFixed(1)}%`;
 
   if (r.forecast) {
     $("resForecast").textContent = `Прогноз до конца месяца: ~${r.forecast.toFixed(2)} ₽`;
     $("resForecast").classList.remove("hidden");
   } else $("resForecast").classList.add("hidden");
 
-  const sD = optNum(cfg.mDay), sN = optNum(cfg.mNight), sT = optNum(cfg.mTotal);
-  const eD = optNum(cfg.mEndDay), eN = optNum(cfg.mEndNight), eT = optNum(cfg.mEndTotal);
-  const dD = (sD !== null && eD !== null && eD >= sD) ? eD - sD : null;
-  const dN = (sN !== null && eN !== null && eN >= sN) ? eN - sN : null;
-  const dT = (sT !== null && eT !== null && eT >= sT) ? eT - sT : null;
-  const mVal = dT !== null ? dT : ((dD !== null || dN !== null) ? (dD || 0) + (dN || 0) : null);
+  let mVal = null, mRub = null;
+  if (isGas) {
+    const gS = optNum(cfg.gMeterStart), gE = optNum(cfg.gMeterEnd);
+    const gT = num(cfg.gasTariff);
+    if (gS !== null && gE !== null && gE >= gS) {
+      mVal = gE - gS;
+      if (gT > 0) mRub = mVal * gT;
+    }
+  } else {
+    const sD = optNum(cfg.mDay), sN = optNum(cfg.mNight), sT = optNum(cfg.mTotal);
+    const eD = optNum(cfg.mEndDay), eN = optNum(cfg.mEndNight), eT = optNum(cfg.mEndTotal);
+    const dD = (sD !== null && eD !== null && eD >= sD) ? eD - sD : null;
+    const dN = (sN !== null && eN !== null && eN >= sN) ? eN - sN : null;
+    const dT = (sT !== null && eT !== null && eT >= sT) ? eT - sT : null;
+    mVal = dT !== null ? dT : ((dD !== null || dN !== null) ? (dD || 0) + (dN || 0) : null);
+    if (mVal !== null) {
+      const effDT = r.isSingle ? num(cfg.sTar) : num(cfg.dTar);
+      const effNT = r.isSingle ? num(cfg.sTar) : num(cfg.nTar);
+      mRub = dT !== null ? dT * effDT : ((dD || 0) * effDT + (dN || 0) * effNT);
+    }
+  }
+
   if (mVal !== null) {
     const delta = mVal - totKwh;
-    $("resMeter").textContent = `Счётчик: ${mVal.toFixed(2)} кВт·ч • Прочее: ${delta >= 0 ? "+" : ""}${delta.toFixed(2)} кВт·ч`;
-    $("resMeter").classList.remove("hidden");
-  } else $("resMeter").classList.add("hidden");
+    const mRubStr = mRub !== null && mRub > 0 ? ` (${mRub.toFixed(2)} ₽)` : "";
+    const dRubStr = mRub !== null && mRub > 0 ? ` (${(mRub - totRub).toFixed(2)} ₽)` : "";
+    const secondLbl = isGas ? "Расхождение" : "Прочие приборы";
+    $("resMeterLine1").textContent = `Итог по счётчику: ${mVal.toFixed(2)} ${unitStr}${mRubStr}`;
+    $("resMeterLine2").textContent = `${secondLbl}: ${delta >= 0 ? "+" : ""}${delta.toFixed(2)} ${unitStr}${dRubStr}`;
+    $("resMeterBox").classList.remove("hidden");
+  } else {
+    $("resMeterBox").classList.add("hidden");
+  }
 
   $("dnSplit").classList.toggle("hidden", r.isSingle);
   $("resDayRub").textContent = r.dRub.toFixed(2) + " ₽"; $("resDayKwh").textContent = r.dKwh.toFixed(2) + " кВт·ч";
@@ -445,6 +562,7 @@ function renderResult(r) {
   $("barDay").style.width = share + "%";
   $("barNight").style.width = (100 - share) + "%";
 }
+
 
 function handleImage(ev) {
   const f = ev.target.files[0]; if (!f) return;
@@ -495,7 +613,8 @@ function runScreenCalc() {
 function saveDayRecord() {
   if (!lastResult) return;
   const dt = $("inDate").value.trim() || "Сегодня";
-  const rec = { date: dt, temp: $("inTemp").value.trim(), kwh: lastResult.dKwh + lastResult.nKwh, rub: lastResult.dRub + lastResult.nRub, avg: lastResult.avg };
+  const unitStr = cfg.isGasMode ? "м³" : "кВт·ч";
+  const rec = { date: dt, temp: $("inTemp").value.trim(), kwh: lastResult.dKwh + lastResult.nKwh, unit: unitStr, rub: lastResult.dRub + lastResult.nRub, avg: lastResult.avg };
   historyList = [rec, ...historyList.filter(x => x.date.toLowerCase() !== dt.toLowerCase())];
   setStore("zont_hist", historyList); renderHistory();
 }
@@ -504,19 +623,22 @@ function renderHistory() {
   $("historyCard").classList.toggle("hidden", !historyList.length);
   const box = $("historyList"); box.innerHTML = "";
   historyList.forEach(r => {
+    const u = r.unit || "кВт·ч";
     const div = document.createElement("div"); div.className = "meter-toggle row between";
-    div.innerHTML = `<div><b>${r.date}</b> ${r.temp ? "• " + r.temp + "°C" : ""}<div style="font-size:11px;color:#839FA3">${r.kwh.toFixed(2)} кВт·ч • ср. ${r.avg.toFixed(1)}%</div></div><b style="color:#F3C55B">${r.rub.toFixed(2)} ₽</b>`;
+    div.innerHTML = `<div><b>${r.date}</b> ${r.temp ? "• " + r.temp + "°C" : ""}<div style="font-size:11px;color:#839FA3">${r.kwh.toFixed(2)} ${u} • нагр. ${r.avg.toFixed(1)}%</div></div><b style="color:#F3C55B">${r.rub.toFixed(2)} ₽</b>`;
     box.appendChild(div);
   });
 }
 
-function clearHistory() { if (confirm("Очистить всю историю?")) { historyList = new Array(); setStore("zont_hist", historyList); renderHistory(); } }
+function clearHistory() { if (confirm("Очистить всю историю?")) { historyList = []; setStore("zont_hist", historyList); renderHistory(); } }
 
 function copyReport() {
   if (!lastResult) return;
   const dt = $("inDate").value.trim() || "Сегодня", t = $("inTemp").value.trim();
   const totKwh = lastResult.dKwh + lastResult.nKwh, totRub = lastResult.dRub + lastResult.nRub;
-  const txt = `Учёт котла (${dt}${t ? " | Улица: " + t + "°C" : ""}):\nИтого: ${totRub.toFixed(2)} ₽ (${totKwh.toFixed(2)} кВт·ч)\nДень: ${lastResult.dRub.toFixed(2)} ₽ | Ночь: ${lastResult.nRub.toFixed(2)} ₽\nСредняя модуляция: ${lastResult.avg.toFixed(1)}%`;
+  const txt = cfg.isGasMode
+    ? `Учёт котла (${dt}${t ? " | Улица: " + t + "°C" : ""}):\nИтого: ${totRub.toFixed(2)} ₽ (${totKwh.toFixed(2)} м³)\nСредняя нагрузка котла: ${lastResult.avg.toFixed(1)}%`
+    : `Учёт котла (${dt}${t ? " | Улица: " + t + "°C" : ""}):\nИтого: ${totRub.toFixed(2)} ₽ (${totKwh.toFixed(2)} кВт·ч)\nДень: ${lastResult.dRub.toFixed(2)} ₽ | Ночь: ${lastResult.nRub.toFixed(2)} ₽\nСредняя нагрузка котла: ${lastResult.avg.toFixed(1)}%`;
   navigator.clipboard?.writeText(txt); alert("Отчёт скопирован");
 }
 
