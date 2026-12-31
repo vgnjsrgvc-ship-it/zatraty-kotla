@@ -161,54 +161,7 @@
       <button id="btnGear" class="gear-btn" onclick="toggleSettings()">⚙</button>
     </div>
 
-    <div id="settingsCard" class="card col hidden">
-      <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.8px">ПАРАМЕТРЫ КОТЛА И ТАРИФЫ</div>
-      <div class="grid2">
-        <div><label>Мощность, кВт</label><input id="inKw" type="text" inputmode="decimal" placeholder="Напр. 14.0" oninput="saveCfg()"></div>
-        <div><label>Поправка КПД</label><input id="inKpd" type="text" inputmode="decimal" placeholder="Напр. 1.0" oninput="saveCfg()"></div>
-      </div>
-      <div style="font-size:11px;color:var(--muted)">Тарифы: заполните День+Ночь ИЛИ только Общ.</div>
-      <div class="grid3">
-        <div><label>💡 День ₽</label><input id="inDayTar" type="text" inputmode="decimal" placeholder="5.92" oninput="saveCfg()"></div>
-        <div><label>🌙 Ночь ₽</label><input id="inNightTar" type="text" inputmode="decimal" placeholder="3.00" oninput="saveCfg()"></div>
-        <div><label>📟 Общ. ₽</label><input id="inSingleTar" type="text" inputmode="decimal" placeholder="4.90" oninput="saveCfg()"></div>
-      </div>
-
-      <div id="meterToggle" class="meter-toggle row between" onclick="toggleMeter()">
-        <div>
-          <div style="font-size:13px;color:var(--gold);font-weight:700">📟 Сверка со счётчиком <span id="meterActiveTag" style="color:var(--green);font-size:11px" class="hidden">• активна</span></div>
-          <div style="font-size:11px;color:var(--muted)">Сравнить расход котла с общим счётчиком дома</div>
-        </div>
-        <div id="meterArrow" style="color:var(--gold);font-size:18px;font-weight:700">▾</div>
-      </div>
-
-      <div id="meterFields" class="col hidden">
-        <div style="font-size:11px;color:var(--muted)">Было на счётчике (начало периода, кВт·ч):</div>
-        <div class="grid3">
-          <div><label>💡 День</label><input id="mDay" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-          <div><label>🌙 Ночь</label><input id="mNight" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-          <div><label>📟 Общ.</label><input id="mTotal" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-        </div>
-        <div style="font-size:11px;color:var(--muted)">Стало на счётчике (конец периода, кВт·ч):</div>
-        <div class="grid3">
-          <div><label>💡 День</label><input id="mEndDay" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-          <div><label>🌙 Ночь</label><input id="mEndNight" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-          <div><label>📟 Общ.</label><input id="mEndTotal" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-        </div>
-        <button id="btnRollMeter" class="btn sm hidden" style="color:var(--gold)" onclick="rollMeterPeriod()">Стало → в Было (начать новый период)</button>
-      </div>
-
-      <div id="topPctWrap" class="hidden">
-        <label>Макс. шкалы скрина %</label>
-        <input id="inTopPct" type="text" inputmode="decimal" placeholder="100" oninput="saveCfg()">
-      </div>
-      <div>
-        <label>Город (для автопогоды)</label>
-        <input id="inCity" type="text" placeholder="Напр. Екатеринбург" oninput="saveCfg()">
-      </div>
-    </div>
-
-    <div id="onlineBox" class="col" style="gap:8px">
+        <div id="onlineBox" class="col" style="gap:8px">
       <div class="capsule" style="height:48px">
         <button id="btnP0" class="seg-btn" onclick="loadZont(0)">Сегодня</button>
         <button id="btnP1" class="seg-btn" onclick="loadZont(1)">Вчера</button>
@@ -222,6 +175,7 @@
       <input id="fileInput" type="file" accept="image/*" class="hidden" onchange="handleImage(event)">
       <button class="btn gold" style="width:100%;height:50px;font-size:14px" onclick="document.getElementById('fileInput').click()">Выбрать скриншот из галереи</button>
     </div>
+
     <div id="resCard" class="card bento-main col hidden" style="align-items:center">
       <div class="row between" style="width:100%">
         <div id="resTitle" style="color:var(--gold);font-size:12px;font-weight:600">За период</div>
@@ -235,25 +189,22 @@
 
       <canvas id="sparkCanvas" width="440" height="84" style="width:100%;height:42px" class="hidden"></canvas>
 
-      <div id="resSub" class="tnum" style="color:var(--muted);font-size:13px;font-weight:600;text-align:center">Текущий расход: 0.00 кВт·ч</div>
-      <div id="tilesGrid" class="grid2" style="width:100%">
-        <div class="tile">
-          <div class="tile-lbl">СРЕДНЯЯ МОЩНОСТЬ</div>
-          <div id="tileAvg" class="tile-val tnum" style="color:var(--gold)">0.0%</div>
-        </div>
-        <div id="peakTileBox" class="tile">
-          <div class="tile-lbl">ПИК МОЩНОСТИ</div>
-          <div id="tilePeak" class="tile-val tnum" style="color:var(--flame)">0%</div>
-        </div>
+      <div id="resSub" class="tnum" style="color:var(--muted);font-size:13px;font-weight:600;text-align:center">Текущий расход за день: 0.00 кВт·ч</div>
+      <div class="tile" style="width:100%">
+        <div class="tile-lbl">СРЕДНЯЯ НАГРУЗКА КОТЛА ЗА ПЕРИОД</div>
+        <div id="tileAvg" class="tile-val tnum" style="color:var(--gold)">0.0%</div>
       </div>
 
       <div id="resForecast" class="forecast-box tnum hidden"></div>
-      <div id="resMeter" class="tnum hidden" style="color:var(--gold);font-size:12px;text-align:center"></div>
+      <div id="resMeterBox" class="col hidden" style="width:100%;gap:2px;align-items:center">
+        <div id="resMeterLine1" class="tnum" style="color:var(--gold);font-size:12px;text-align:center"></div>
+        <div id="resMeterLine2" class="tnum" style="color:#E6EEF0;font-size:12px;text-align:center"></div>
+      </div>
 
       <div id="dnSplit" class="col" style="width:100%;gap:10px">
         <div class="grid2">
           <div class="tile">
-            <div style="color:var(--gold);font-size:10px;font-weight:700;letter-spacing:0.5px">💡 ДЕНЬ 07–23</div>
+            <div style="color:var(--gold);font-size:10px;font-weight:700;letter-spacing:0.5px">☀️ ДЕНЬ 07–23</div>
             <div id="resDayRub" class="tnum" style="font-weight:700;font-size:16px">0.00 ₽</div>
             <div id="resDayKwh" class="tnum" style="color:var(--muted);font-size:12px">0.00 кВт·ч</div>
           </div>
@@ -290,7 +241,8 @@
       <div id="historyList" class="col"></div>
     </div>
 
-    <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:4px">Версия приложения: 1.3.0</div>
+    <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:4px">Версия приложения: 2.0</div>
+
   </div>
   <div id="modalWelcome" class="modal-bg hidden">
     <div class="modal col">
@@ -328,20 +280,105 @@
     </div>
   </div>
 
+    <div id="modalSettings" class="modal-bg hidden" onclick="closeSettingsModal()">
+    <div class="modal col" onclick="event.stopPropagation()">
+      <div style="font-weight:700;font-size:18px">Настройки котла и тарифов</div>
+      <div class="capsule" style="height:42px;background:var(--bg)">
+        <button id="modeBtnElec" class="seg-btn gold" onclick="setFuelMode(false)">⚡&#xFE0E; Электричество</button>
+        <button id="modeBtnGas" class="seg-btn" onclick="setFuelMode(true)">🔥 Газ</button>
+      </div>
+
+      <div id="elecFields" class="col" style="gap:10px">
+        <div class="grid2">
+          <div><label>Мощность, кВт</label><input id="inKw" type="text" inputmode="decimal" placeholder="Напр. 14.0" oninput="saveCfg()"></div>
+          <div><label>Поправка КПД</label><input id="inKpd" type="text" inputmode="decimal" placeholder="Напр. 1.0" oninput="saveCfg()"></div>
+        </div>
+        <div style="font-size:11px;color:var(--muted)">Тарифы: заполните День+Ночь ИЛИ только Общ.</div>
+        <div class="grid3">
+          <div><label>☀️ День ₽</label><input id="inDayTar" type="text" inputmode="decimal" placeholder="5.92" oninput="saveCfg()"></div>
+          <div><label>🌙 Ночь ₽</label><input id="inNightTar" type="text" inputmode="decimal" placeholder="3.00" oninput="saveCfg()"></div>
+          <div><label>📟 Общ. ₽</label><input id="inSingleTar" type="text" inputmode="decimal" placeholder="4.90" oninput="saveCfg()"></div>
+        </div>
+      </div>
+
+      <div id="gasFields" class="grid2 hidden">
+        <div><label>Расход, м³/ч</label><input id="inGasFlow" type="text" inputmode="decimal" placeholder="Напр. 2.70" oninput="saveCfg()"></div>
+        <div><label>🔥 Тариф ₽/м³</label><input id="inGasTariff" type="text" inputmode="decimal" placeholder="Напр. 7.50" oninput="saveCfg()"></div>
+      </div>
+
+      <div id="meterToggle" class="meter-toggle row between" onclick="toggleMeter()">
+        <div>
+          <div style="font-size:13px;color:var(--gold);font-weight:700">📟 Сверка со счётчиком <span id="meterActiveTag" style="color:var(--green);font-size:11px" class="hidden">• активна</span></div>
+          <div style="font-size:11px;color:var(--muted)">Показания и даты снятия (Было → Стало)</div>
+        </div>
+        <div id="meterArrow" style="color:var(--gold);font-size:18px;font-weight:700">▾</div>
+      </div>
+
+      <div id="meterFields" class="col hidden" style="gap:8px">
+        <div class="grid2">
+          <div><label>Дата Было</label><input id="mStartDate" type="text" placeholder="25.12.2026" oninput="saveCfg()"></div>
+          <div><label>Дата Стало</label><input id="mEndDate" type="text" placeholder="28.12.2026" oninput="saveCfg()"></div>
+        </div>
+        <div id="elecMeterInputs" class="col" style="gap:8px">
+          <div style="font-size:11px;color:var(--muted)">Было на счётчике (кВт·ч):</div>
+          <div class="grid3">
+            <div><label>☀️ День</label><input id="mDay" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+            <div><label>🌙 Ночь</label><input id="mNight" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+            <div><label>📟 Общ.</label><input id="mTotal" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+          </div>
+          <div style="font-size:11px;color:var(--muted)">Стало на счётчике (кВт·ч):</div>
+          <div class="grid3">
+            <div><label>☀️ День</label><input id="mEndDay" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+            <div><label>🌙 Ночь</label><input id="mEndNight" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+            <div><label>📟 Общ.</label><input id="mEndTotal" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+          </div>
+        </div>
+        <div id="gasMeterInputs" class="grid2 hidden">
+          <div><label>Было (м³)</label><input id="gMeterStart" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+          <div><label>Стало (м³)</label><input id="gMeterEnd" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
+        </div>
+        <button id="btnRollMeter" class="btn sm hidden" style="color:var(--gold)" onclick="rollMeterPeriod()">Стало → в Было (новый период)</button>
+      </div>
+
+      <div id="topPctWrap" class="hidden">
+        <label>Макс. шкалы скрина %</label>
+        <input id="inTopPct" type="text" inputmode="decimal" placeholder="100" oninput="saveCfg()">
+      </div>
+
+      <div class="col" style="gap:6px">
+        <div>
+          <label>Город (для автопогоды)</label>
+          <input id="inCity" type="text" placeholder="Напр. Горный Щит" oninput="onCityInput(this.value)">
+        </div>
+        <div id="citySavedHint" style="color:var(--green);font-size:12px;font-weight:600" class="hidden">✓ Город выбран и сохранён</div>
+        <div id="citySuggestions" class="col hidden" style="gap:0;background:var(--bg);border:1px solid var(--gold-border);border-radius:12px;overflow:hidden"></div>
+      </div>
+
+      <button class="btn gold" onclick="closeSettingsModal()">Готово</button>
+    </div>
+  </div>
+
   <div id="modalHelp" class="modal-bg hidden" onclick="closeModal('modalHelp')">
     <div class="modal col" onclick="event.stopPropagation()">
       <div style="font-weight:700;font-size:18px;text-align:center">Инструкция: как всё устроено</div>
-      <div style="font-size:13px;color:#D5E3E4;line-height:1.45;text-align:left">
-        <b style="color:var(--gold)">Быстрый старт за 3 шага</b><br>
+      <div style="font-size:13px;color:#E6EEF0;line-height:1.5;text-align:left">
+        <b style="color:var(--gold)">🚀 Быстрый старт за 3 шага</b><br>
         1. Нажмите «Подключить контроллер» («Войти») и авторизуйтесь.<br>
-        2. Нажмите <b>⚙</b> и укажите мощность котла (кВт), тарифы и город.<br>
-        3. Нажмите <b>«Сегодня»</b> — программа сразу покажет расход и сумму.<br><br>
-        <b style="color:var(--gold)">Что означает каждый блок</b><br>
-        • <b>Кольцо слева (0%–100%)</b> — живой индикатор: при работе показывает потребление в <b>кВт</b>, в паузе — <b>«Нагрев выключен»</b>. Справа кнопка <b>«Сменить»</b>.<br>
-        • <b>Переключатель «Онлайн / По скриншоту»</b> — выбор способа расчёта.<br>
+        2. Нажмите <b>⚙</b> — откроется окно настроек, где сверху выбирается тип котла: <b>«⚡&#xFE0E; Электричество»</b> или <b>«🔥 Газ»</b> (выбор запоминается автоматически).<br>
+        3. Нажмите <b>«Сегодня»</b> (или «Вчера / Неделя / Месяц») — расчёт появится сразу.<br><br>
+        <b style="color:var(--gold)">📊 Что означает каждый блок на экране</b><br>
+        • <b>Кольцо слева (0%–100%)</b> — живой индикатор мощности: при работе показывает потребление (<b>кВт</b> или <b>м³/ч</b>), в паузе — <b>«Нагрев выключен»</b>. Справа кнопка <b>«Сменить»</b>.<br>
+        • <b>Переключатель «Онлайн / По скриншоту» и кнопка «⚙»</b> — выбор источника данных и открытие окна настроек котла и города.<br>
         • <b>Кнопки «Сегодня / Вчера / Неделя / Месяц»</b> — выбор периода (на «Месяце» появляется прогноз до конца месяца).<br>
-        • <b>Золотая кривая и плитки мощности</b> — график работы и нагрузка в <b>% и кВт</b>.<br><br>
-        <b style="color:var(--gold)">Установка на экран iPhone</b><br>
+        • <b>Строка расхода («Текущий расход за день» / «Расход за период») и плитка «СРЕДНЯЯ НАГРУЗКА КОТЛА ЗА ПЕРИОД»</b> — потраченная энергия/газ и средневзвешенная нагрузка за всё время (с учётом нагрева бойлера, радиаторов и всех пауз простоя).<br>
+        • <b>Плитки «☀️ ДЕНЬ 07–23» и «🌙 НОЧЬ 23–07»</b> — раздельный подсчёт затрат по дневному и ночному тарифу.<br><br>
+        <b style="color:var(--gold)">⚙ Сверка со счётчиком и автопогода</b><br>
+        • В окне <b>«⚙»</b> укажите показания «Было» и «Стало» и даты их снятия — программа сама загрузит работу котла строго за эти дни и выведет <b>«Итог по счётчику»</b> и <b>«Прочие приборы»</b>.<br>
+        • Начните вводить название города (от 2 букв) — появится список подсказок.<br><br>
+        <b style="color:var(--gold)">❓ Частые вопросы (FAQ)</b><br>
+        • <b>Какова точность подсчёта?</b> В онлайн-режиме по цифровой шине точность составляет <b>97–99%</b>. Разница в 1–3% возможна из-за потребления циркуляционного насоса и электроники котла в паузах, а также напряжения в сети. Откалибровать расчёт до 99.5% можно через «Сверку со счётчиком» и поле «Поправка КПД».<br>
+        • <b>Будет ли работать по «сухому контакту»?</b> Нет. В релейном режиме («сухой контакт») котёл не передаёт контроллеру ZONT процент модуляции. Необходима цифровая шина (OpenTherm, E-BUS, Navien и др.).<br><br>
+        <b style="color:var(--gold)">📱 Установка на экран iPhone</b><br>
         Нажмите внизу Safari <b>«Поделиться» → «На экран „Домой“»</b>.
       </div>
       <button class="btn gold" onclick="closeModal('modalHelp')">Понятно</button>
@@ -352,8 +389,8 @@
     <div class="modal col" onclick="event.stopPropagation()">
       <div style="font-weight:700;font-size:18px">О программе</div>
       <div style="font-weight:700;font-size:15px">Учёт котла • Расчёт по модуляции</div>
-      <div style="color:var(--gold);font-weight:600;font-size:13px">Версия программы: 1.3.0 (Web / iOS)</div>
-      <div style="font-size:13px;color:#D5E3E4;line-height:1.45;text-align:left">Независимая утилита для онлайн-мониторинга и расчёта расхода электроэнергии (кВт·ч) и затрат в рублях по графику модуляции котла с разделением на дневной, ночной и общий тарифы.</div>
+      <div style="color:var(--gold);font-weight:600;font-size:13px">Версия программы: 2.0 (Web / iOS)</div>
+      <div style="font-size:13px;color:#E6EEF0;line-height:1.5;text-align:left">Независимая утилита для онлайн-мониторинга и расчёта расхода электроэнергии (кВт·ч) и газа (м³), а также затрат в рублях по графику модуляции котла.</div>
       <div class="warn-red"><b>ℹ Правовая информация</b><br>Приложение является независимой разработкой для личного некоммерческого использования и не связано с ООО «Микро Лайн» и ООО «Зонт Онлайн». Все упомянутые товарные знаки (включая ZONT и др.) принадлежат их законным правообладателям. Все расчёты носят справочный характер и не являются показаниями коммерческого прибора учёта. Учётные данные хранятся исключительно локально на устройстве пользователя.</div>
       <a class="btn" style="background:#fff;color:var(--dark);text-decoration:none" href="https://yandex.ru" target="_blank">✉ Обратная связь / Предложить идею</a>
       <button class="btn gold" onclick="closeModal('modalAbout')">Закрыть</button>
