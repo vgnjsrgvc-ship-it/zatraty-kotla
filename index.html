@@ -196,10 +196,7 @@
       </div>
 
       <div id="resForecast" class="forecast-box tnum hidden"></div>
-      <div id="resMeterBox" class="col hidden" style="width:100%;gap:2px;align-items:center">
-        <div id="resMeterLine1" class="tnum" style="color:var(--gold);font-size:12px;text-align:center"></div>
-        <div id="resMeterLine2" class="tnum" style="color:#E6EEF0;font-size:12px;text-align:center"></div>
-      </div>
+      
 
       <div id="dnSplit" class="col" style="width:100%;gap:10px">
         <div class="grid2">
@@ -280,7 +277,7 @@
     </div>
   </div>
 
-    <div id="modalSettings" class="modal-bg hidden" onclick="closeSettingsModal()">
+      <div id="modalSettings" class="modal-bg hidden" onclick="tryCloseSettingsModal()">
     <div class="modal col" onclick="event.stopPropagation()">
       <div style="font-weight:700;font-size:18px">Настройки котла и тарифов</div>
       <div class="capsule" style="height:42px;background:var(--bg)">
@@ -290,71 +287,48 @@
 
       <div id="elecFields" class="col" style="gap:10px">
         <div class="grid2">
-          <div><label>Мощность, кВт</label><input id="inKw" type="text" inputmode="decimal" placeholder="Напр. 14.0" oninput="saveCfg()"></div>
-          <div><label>Поправка КПД</label><input id="inKpd" type="text" inputmode="decimal" placeholder="Напр. 1.0" oninput="saveCfg()"></div>
+          <div><label>Мощность, кВт</label><input id="inKw" type="text" inputmode="decimal" placeholder="Напр. 14.0" oninput="markSettingsDirty()"></div>
+          <div><label>Поправка КПД</label><input id="inKpd" type="text" inputmode="decimal" placeholder="Напр. 1.0" oninput="markSettingsDirty()"></div>
         </div>
         <div style="font-size:11px;color:var(--muted)">Тарифы: заполните День+Ночь ИЛИ только Общ.</div>
         <div class="grid3">
-          <div><label>☀️ День ₽</label><input id="inDayTar" type="text" inputmode="decimal" placeholder="5.92" oninput="saveCfg()"></div>
-          <div><label>🌙 Ночь ₽</label><input id="inNightTar" type="text" inputmode="decimal" placeholder="3.00" oninput="saveCfg()"></div>
-          <div><label>📟 Общ. ₽</label><input id="inSingleTar" type="text" inputmode="decimal" placeholder="4.90" oninput="saveCfg()"></div>
+          <div><label>☀️ День ₽</label><input id="inDayTar" type="text" inputmode="decimal" placeholder="5.92" oninput="markSettingsDirty()"></div>
+          <div><label>🌙 Ночь ₽</label><input id="inNightTar" type="text" inputmode="decimal" placeholder="3.00" oninput="markSettingsDirty()"></div>
+          <div><label>📟 Общ. ₽</label><input id="inSingleTar" type="text" inputmode="decimal" placeholder="4.90" oninput="markSettingsDirty()"></div>
         </div>
       </div>
 
       <div id="gasFields" class="grid2 hidden">
-        <div><label>Расход, м³/ч</label><input id="inGasFlow" type="text" inputmode="decimal" placeholder="Напр. 2.70" oninput="saveCfg()"></div>
-        <div><label>🔥 Тариф ₽/м³</label><input id="inGasTariff" type="text" inputmode="decimal" placeholder="Напр. 7.50" oninput="saveCfg()"></div>
-      </div>
-
-      <div id="meterToggle" class="meter-toggle row between" onclick="toggleMeter()">
-        <div>
-          <div style="font-size:13px;color:var(--gold);font-weight:700">📟 Сверка со счётчиком <span id="meterActiveTag" style="color:var(--green);font-size:11px" class="hidden">• активна</span></div>
-          <div style="font-size:11px;color:var(--muted)">Показания и даты снятия (Было → Стало)</div>
-        </div>
-        <div id="meterArrow" style="color:var(--gold);font-size:18px;font-weight:700">▾</div>
-      </div>
-
-      <div id="meterFields" class="col hidden" style="gap:8px">
-        <div class="grid2">
-          <div><label>Дата Было</label><input id="mStartDate" type="text" placeholder="25.12.2026" oninput="saveCfg()"></div>
-          <div><label>Дата Стало</label><input id="mEndDate" type="text" placeholder="28.12.2026" oninput="saveCfg()"></div>
-        </div>
-        <div id="elecMeterInputs" class="col" style="gap:8px">
-          <div style="font-size:11px;color:var(--muted)">Было на счётчике (кВт·ч):</div>
-          <div class="grid3">
-            <div><label>☀️ День</label><input id="mDay" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-            <div><label>🌙 Ночь</label><input id="mNight" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-            <div><label>📟 Общ.</label><input id="mTotal" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-          </div>
-          <div style="font-size:11px;color:var(--muted)">Стало на счётчике (кВт·ч):</div>
-          <div class="grid3">
-            <div><label>☀️ День</label><input id="mEndDay" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-            <div><label>🌙 Ночь</label><input id="mEndNight" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-            <div><label>📟 Общ.</label><input id="mEndTotal" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-          </div>
-        </div>
-        <div id="gasMeterInputs" class="grid2 hidden">
-          <div><label>Было (м³)</label><input id="gMeterStart" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-          <div><label>Стало (м³)</label><input id="gMeterEnd" type="text" inputmode="decimal" placeholder="0.0" oninput="saveCfg()"></div>
-        </div>
-        <button id="btnRollMeter" class="btn sm hidden" style="color:var(--gold)" onclick="rollMeterPeriod()">Стало → в Было (новый период)</button>
+        <div><label>Расход, м³/ч</label><input id="inGasFlow" type="text" inputmode="decimal" placeholder="Напр. 2.70" oninput="markSettingsDirty()"></div>
+        <div><label>🔥 Тариф ₽/м³</label><input id="inGasTariff" type="text" inputmode="decimal" placeholder="Напр. 7.50" oninput="markSettingsDirty()"></div>
       </div>
 
       <div id="topPctWrap" class="hidden">
         <label>Макс. шкалы скрина %</label>
-        <input id="inTopPct" type="text" inputmode="decimal" placeholder="100" oninput="saveCfg()">
+        <input id="inTopPct" type="text" inputmode="decimal" placeholder="100" oninput="markSettingsDirty()">
       </div>
 
       <div class="col" style="gap:6px">
         <div>
           <label>Город (для автопогоды)</label>
-          <input id="inCity" type="text" placeholder="Напр. Горный Щит" oninput="onCityInput(this.value)">
+          <input id="inCity" type="text" placeholder="Напр. Горный Щит" oninput="markSettingsDirty();onCityInput(this.value)">
         </div>
         <div id="citySavedHint" style="color:var(--green);font-size:12px;font-weight:600" class="hidden">✓ Город выбран и сохранён</div>
         <div id="citySuggestions" class="col hidden" style="gap:0;background:var(--bg);border:1px solid var(--gold-border);border-radius:12px;overflow:hidden"></div>
       </div>
 
-      <button class="btn gold" onclick="closeSettingsModal()">Готово</button>
+      <button class="btn gold" onclick="applyAndCloseSettings()">Готово</button>
+    </div>
+  </div>
+
+  <div id="modalDiscardSettings" class="modal-bg hidden" onclick="closeModal('modalDiscardSettings')">
+    <div class="modal col" onclick="event.stopPropagation()">
+      <div style="font-weight:700;font-size:18px">Сохранить изменения?</div>
+      <div style="font-size:14px;color:#D5E3E4;line-height:1.45">Вы изменили настройки, но не нажали «Готово».</div>
+      <div class="row">
+        <button class="btn" style="color:#FF8A80" onclick="discardSettingsChanges()">Не сохранять</button>
+        <button class="btn gold" onclick="closeModal('modalDiscardSettings');applyAndCloseSettings()">Сохранить</button>
+      </div>
     </div>
   </div>
 
@@ -372,11 +346,11 @@
         • <b>Кнопки «Сегодня / Вчера / Неделя / Месяц»</b> — выбор периода (на «Месяце» появляется прогноз до конца месяца).<br>
         • <b>Строка расхода («Текущий расход за день» / «Расход за период») и плитка «СРЕДНЯЯ НАГРУЗКА КОТЛА ЗА ПЕРИОД»</b> — потраченная энергия/газ и средневзвешенная нагрузка за всё время (с учётом нагрева бойлера, радиаторов и всех пауз простоя).<br>
         • <b>Плитки «☀️ ДЕНЬ 07–23» и «🌙 НОЧЬ 23–07»</b> — раздельный подсчёт затрат по дневному и ночному тарифу.<br><br>
-        <b style="color:var(--gold)">⚙ Сверка со счётчиком и автопогода</b><br>
-        • В окне <b>«⚙»</b> укажите показания «Было» и «Стало» и даты их снятия — программа сама загрузит работу котла строго за эти дни и выведет <b>«Итог по счётчику»</b> и <b>«Прочие приборы»</b>.<br>
-        • Начните вводить название города (от 2 букв) — появится список подсказок.<br><br>
+        <b style="color:var(--gold)">⚙ Автопогода и точная настройка</b><br>
+        • Начните вводить название города (от 2 букв) в окне <b>«⚙»</b> — появится список подсказок для автоматической подстановки уличной температуры.<br>
+        • При необходимости уточнить расчёт в 1–2% используйте поле <b>«Поправка КПД»</b>.<br><br>
         <b style="color:var(--gold)">❓ Частые вопросы (FAQ)</b><br>
-        • <b>Какова точность подсчёта?</b> В онлайн-режиме по цифровой шине точность составляет <b>97–99%</b>. Разница в 1–3% возможна из-за потребления циркуляционного насоса и электроники котла в паузах, а также напряжения в сети. Откалибровать расчёт до 99.5% можно через «Сверку со счётчиком» и поле «Поправка КПД».<br>
+        • <b>Какова точность подсчёта?</b> В онлайн-режиме по цифровой шине точность составляет <b>97–99%</b>. Разница в 1–3% возможна из-за потребления циркуляционного насоса и электроники котла в паузах, а также напряжения в сети. При необходимости откалибровать расчёт до 99.5% можно через поле «Поправка КПД».<br>
         • <b>Будет ли работать по «сухому контакту»?</b> Нет. В релейном режиме («сухой контакт») котёл не передаёт контроллеру ZONT процент модуляции. Необходима цифровая шина (OpenTherm, E-BUS, Navien и др.).<br><br>
         <b style="color:var(--gold)">📱 Установка на экран iPhone</b><br>
         Нажмите внизу Safari <b>«Поделиться» → «На экран „Домой“»</b>.
