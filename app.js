@@ -156,6 +156,169 @@ function onCityInput(val) {
     } catch { box.classList.add("hidden"); }
   }, 350);
 }
+function updateDeviceHeader(liveMod = 0) {
+  const hasTok = Boolean(cfg.token);
+  const isBurn = hasTok && liveMod > 0.5;
+  document.body.classList.toggle("burning", isBurn);
+  $("statusDot").style.background = hasTok ? "var(--cyan)" : "var(--muted)";
+  $("statusLabel").style.color = hasTok ? "var(--cyan)" : "var(--muted)";
+  $("statusLabel").textContent = hasTok ? "ТЕЛЕМЕТРИЯ • ОНЛАЙН" : "АВТОНОМНЫЙ РЕЖИМ";
+
+  const gauge = $("reactorGauge");
+  const txt = $("reactorTxt");
+  if (!hasTok) {
+    gauge.className = "reactor";
+    gauge.style.setProperty("--deg", "0deg");
+    txt.textContent = "♨";
+  } else {
+    const pct = Math.max(0, Math.min(100, Math.round(liveMod)));
+    gauge.className = isBurn ? "reactor burn" : "reactor";
+    gauge.style.setProperty("--deg", (pct * 3.6) + "deg");
+    txt.textContent = pct + "%";
+  }
+
+  const nomVal = cfg.isGasMode ? num(cfg.gasFlow) : num(cfg.kw);
+  const kpdVal = cfg.isGasMode ? 1.0 : (num(cfg.kpd) || 1.0);
+  const kwNow = nomVal * (liveMod / 100) * kpdVal;
+  const rateUnit = cfg.isGasMode ? "м³/ч" : "кВт";
+  const mainEl = $("liveMainText");
+  if (!hasTok) {
+    mainEl.innerHTML = "Подключить контроллер";
+    mainEl.style.color = "#fff";
+  } else if (isBurn && kwNow > 0) {
+    mainEl.innerHTML = `Потребление сейчас:<br>${kwNow.toFixed(2)} ${rateUnit}`;
+    mainEl.style.color = "#FFAB91";
+  } else if (isBurn) {
+    mainEl.innerHTML = "Горелка активна";
+    mainEl.style.color = "#FFAB91";
+  } else {
+    mainEl.innerHTML = "Нагрев выключен";
+    mainEl.style.color = "var(--muted)";
+  }
+  $("btnSwitchAcc").textContent = hasTok ? "Сменить" : "Войти";
+}
+
+function openAccountModal() {
+  renderAccountsList();
+  $("accErr").classList.add("hidden");
+  $("devSelectBox").classList.add("hidden");
+  openModal("modalAccount");
+}
+
+function renderAccountsList() {
+  const box = $("accList"); box.innerHTML = "";
+  accounts.forEach(acc => {
+    const isCur = acc.devId === cfg.devId;
+    const div = document.createElement("div");
+    div.className = "meter-toggle row between";
+    if (isCur) div.style.borderColor = "var(--gold)";
+    div.innerHTML = `<div style="cursor:pointer;flex:1" onclick="selectAcc('${acc.id}')"><b style="color:${isCur ? '#F3C55B' : '#fff'}">${acc.devName}</b><div style="font-size:11px;color:#839FA3">${acc.login || "Токен"}</div></div><button style="background:none;border:none;color:#E57373;font-size:12px;cursor:pointer" onclick="delAcc('${acc.id}')">Удалить</button>`;
+    box.appendChild(div);
+  });
+}
+
+function selectAcc(id) {
+  const a = accounts.find(x => x.id === id);
+  if (!a) return;
+  cfg.token = a.token; cfg.devId = a.devId; cfg.devName = a.devName;
+  setStore("zont_cfg", cfg); updateDeviceHeader(0); closeModal("modalAccount"); loadZont(curOffset < 0 ? 0 : curOffset);
+}
+
+function delAcc(id) {
+  accounts = accounts.filter(x => x.id !== id); setStore("zont_accs", accounts);
+  if (!accounts.some(x => x.devId === cfg.devId)) {
+    const n = accounts[0];
+    cfg.token = n ? n.token : ""; cfg.devId = n ? n.devId : 0; cfg.devName = n ? n.devName : "Подключить контроллер";
+    setStore("zont_cfg", cfg); updateDeviceHeader(0);
+  }
+  renderAccountsList();
+}
+
+async function zontRequest(path, opts = {}) {
+  const url = ZONT_BASE + "?path=" + encodeURIComponent(path);
+  const headers = Object.assign({ "X-ZONT-Client": ZONT_CLIENT, "Content-Type": "application/json" }, opts.headers || {});
+  let r;
+  try {
+    r = await fetch(url, { method: opts.method || "POST", headers, body: opts.body });
+  } catch {
+    throw new Error("Нет связи с сервером-мостом");
+  }
+  const txt = await r.text();
+  try {
+    return JSON.parse(txt);
+  } catch {
+    throw new Error("Ошибка ответа сервера (" + r.status + ")");
+  }
+}
+
+async function connectZont() {
+  const login = $("inLogin").value.trim();
+  const pass = $("inPass").value;
+  let tok = $("inToken").value.trim();
+  $("accErr").classList.add("hidden");
+  $("btnLogin").disabled = true; $("btnLogin").textContent = "Вход...";
+  try {
+    if (!tok) {
+      if (!login || !pass) throw new Error("Введите логин и пароль (или токен)");
+      const auth = "Basic " + btoa(unescape(encodeURIComponent(login + ":" + pass)));
+      const tRes = await zontRequest("/api/get_authtoken", { headers: { Authorization: auth }, body: JSON.stringify({ client_name: ZONT_CLIENT }) });
+      if (!tRes.ok) throw new Error(tRes.error_ui || tRes.error || "Ошибка авторизации (проверьте логин/пароль или 2FA)");
+      tok = tRes.token;
+      $("inToken").value = tok;
+    }
+    const dRes = await zontRequest("/api/devices", { headers: { "X-ZONT-Token": tok }, body: JSON.stringify({ load_io: true }) });
+    if (!dRes.ok || !dRes.devices || !dRes.devices.length) throw new Error("Контроллеры ZONT не найдены");
+
+    const box = $("devSelectBox"); box.innerHTML = ""; box.classList.remove("hidden");
+    dRes.devices.forEach(d => {
+      const b = document.createElement("div");
+      b.className = "meter-toggle"; b.style.borderColor = "var(--gold)";
+      b.innerHTML = `<b>${d.name || "ZONT #" + d.id}</b><div style="font-size:11px;color:#839FA3">ID: ${d.id}</div>`;
+      b.onclick = () => {
+        const pid = d.id + "_" + tok.slice(0, 6);
+        accounts = [{ id: pid, login, token: tok, devId: d.id, devName: d.name || "ZONT #" + d.id }, ...accounts.filter(x => x.id !== pid)];
+        setStore("zont_accs", accounts);
+        cfg.token = tok; cfg.devId = d.id; cfg.devName = d.name || "ZONT #" + d.id;
+        setStore("zont_cfg", cfg); updateDeviceHeader(0); closeModal("modalAccount"); loadZont(0);
+      };
+      box.appendChild(b);
+    });
+    if (dRes.devices.length === 1) box.firstChild.click();
+  } catch (e) {
+    $("accErr").textContent = e.message; $("accErr").classList.remove("hidden");
+  } finally {
+    $("btnLogin").disabled = false; $("btnLogin").textContent = "Войти";
+  }
+}
+
+async function fetchCityTemp(city) {
+  const q = (city || "").trim();
+  if (!q) return null;
+  try {
+    const host = "open-meteo.com";
+    const g = await fetch(`https://geocoding-api.${host}/v1/search?name=${encodeURIComponent(q)}&count=1&language=ru&format=json`).then(r => r.json());
+    if (!g.results || !g.results.length) return null;
+    const { latitude, longitude } = g.results[0];
+    const w = await fetch(`https://api.${host}/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m`).then(r => r.json());
+    const t = w.current && w.current.temperature_2m;
+    return typeof t === "number" ? t.toFixed(1) : null;
+  } catch { return null; }
+}
+
+async function fetchLiveMod(token, devId, fallback) {
+  try {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const res = await zontRequest("/api/load_data", {
+      headers: { "X-ZONT-Token": token },
+      body: JSON.stringify({ requests: [{ device_id: Number(devId), mintime: nowSec - 900, maxtime: nowSec, data_types: ["thermostat_work"] }] })
+    });
+    const tw = res.responses && res.responses[0] && res.responses[0].thermostat_work;
+    const arr = (tw && tw.ot && tw.ot.rml) || (tw && tw.boiler_work_time) || [];
+    if (!arr.length) return fallback;
+    return Math.max(0, Math.min(100, arr[arr.length - 1][1]));
+  } catch { return fallback; }
+}
+
 async function loadZont(offset) {
   if (!cfg.token || !cfg.devId) { openAccountModal(); return; }
   const isGas = Boolean(cfg.isGasMode);
@@ -258,6 +421,48 @@ async function loadZont(offset) {
   }
 }
 
+function drawSparkline(pts) {
+  const cv = $("sparkCanvas");
+  if (!pts || pts.length < 2) { cv.classList.add("hidden"); return; }
+  cv.classList.remove("hidden");
+  const ctx = cv.getContext("2d");
+  const w = cv.width, h = cv.height;
+  ctx.clearRect(0, 0, w, h);
+  const stepX = w / (pts.length - 1);
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "rgba(243,197,91,0.34)");
+  grad.addColorStop(1, "rgba(243,197,91,0.0)");
+
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  pts.forEach((v, i) => {
+    const x = i * stepX;
+    const y = h - 8 - (Math.max(0, Math.min(100, v)) / 100) * (h - 16);
+    ctx.lineTo(x, y);
+  });
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.beginPath();
+  pts.forEach((v, i) => {
+    const x = i * stepX;
+    const y = h - 8 - (Math.max(0, Math.min(100, v)) / 100) * (h - 16);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = "#F3C55B";
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  const lastY = h - 8 - (Math.max(0, Math.min(100, pts[pts.length - 1])) / 100) * (h - 16);
+  ctx.beginPath();
+  ctx.arc(w - 3, lastY, 4, 0, Math.PI * 2);
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+}
+
 function renderResult(r) {
   $("resCard").classList.remove("hidden");
   $("resTitle").textContent = r.label;
@@ -291,3 +496,82 @@ function renderResult(r) {
   $("barNight").style.width = (100 - share) + "%";
 }
 
+function handleImage(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => { scrBitmap = img; runScreenCalc(); };
+  img.src = URL.createObjectURL(f);
+}
+
+function runScreenCalc() {
+  if (!scrBitmap) return;
+  const cv = $("scrCanvas"); cv.classList.remove("hidden");
+  cv.width = scrBitmap.width; cv.height = scrBitmap.height;
+  const ctx = cv.getContext("2d"); ctx.drawImage(scrBitmap, 0, 0);
+  const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+  let minX = cv.width, maxX = 0, minY = cv.height, maxY = 0, hits = 0;
+  for (let y = Math.floor(cv.height * 0.15); y < Math.floor(cv.height * 0.85); y++) {
+    for (let x = 0; x < cv.width; x++) {
+      const i = (y * cv.width + x) * 4;
+      if (d[i] > 160 && d[i + 1] < 95 && d[i + 2] < 95) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        hits++;
+      }
+    }
+  }
+  if (hits < 20 || maxX <= minX) { alert("Не удалось распознать красную кривую модуляции на скриншоте"); return; }
+  const topScale = optNum(cfg.topPct) || 100;
+  const kw = num(cfg.kw), kpd = num(cfg.kpd) || 1.0;
+  const sTar = optNum(cfg.sTar); const isSingle = sTar !== null && sTar > 0;
+  const dTar = isSingle ? sTar : num(cfg.dTar), nTar = isSingle ? sTar : num(cfg.nTar);
+  let dKwh = 0, nKwh = 0, sumM = 0, cols = 0;
+  for (let x = minX; x <= maxX; x++) {
+    let sumY = 0, cnt = 0;
+    for (let y = minY; y <= maxY; y++) {
+      const i = (y * cv.width + x) * 4;
+      if (d[i] > 160 && d[i + 1] < 95 && d[i + 2] < 95) { sumY += y; cnt++; }
+    }
+    const pct = cnt > 0 ? Math.max(0, Math.min(topScale, ((maxY - sumY / cnt) / Math.max(1, maxY - minY)) * topScale)) : 0;
+    const hr = ((x - minX) / (maxX - minX)) * 24;
+    const e = (pct / 100) * kw * kpd * (24 / (maxX - minX + 1));
+    if (hr >= 7 && hr < 23) dKwh += e; else nKwh += e;
+    sumM += pct; cols++;
+  }
+  lastResult = { label: "Расчёт по скриншоту (24 ч)", dKwh, nKwh, dRub: dKwh * dTar, nRub: nKwh * nTar, avg: cols ? sumM / cols : 0, isSingle, spark: new Array() };
+  renderResult(lastResult);
+}
+
+function saveDayRecord() {
+  if (!lastResult) return;
+  const dt = $("inDate").value.trim() || "Сегодня";
+  const unitStr = cfg.isGasMode ? "м³" : "кВт·ч";
+  const rec = { date: dt, temp: $("inTemp").value.trim(), kwh: lastResult.dKwh + lastResult.nKwh, unit: unitStr, rub: lastResult.dRub + lastResult.nRub, avg: lastResult.avg };
+  historyList = [rec, ...historyList.filter(x => x.date.toLowerCase() !== dt.toLowerCase())];
+  setStore("zont_hist", historyList); renderHistory();
+}
+
+function renderHistory() {
+  $("historyCard").classList.toggle("hidden", !historyList.length);
+  const box = $("historyList"); box.innerHTML = "";
+  historyList.forEach(r => {
+    const u = r.unit || "кВт·ч";
+    const div = document.createElement("div"); div.className = "meter-toggle row between";
+    div.innerHTML = `<div><b>${r.date}</b> ${r.temp ? "• " + r.temp + "°C" : ""}<div style="font-size:11px;color:#839FA3">${r.kwh.toFixed(2)} ${u} • нагр. ${r.avg.toFixed(1)}%</div></div><b style="color:#F3C55B">${r.rub.toFixed(2)} ₽</b>`;
+    box.appendChild(div);
+  });
+}
+
+function clearHistory() { if (confirm("Очистить всю историю?")) { historyList = []; setStore("zont_hist", historyList); renderHistory(); } }
+
+function copyReport() {
+  if (!lastResult) return;
+  const dt = $("inDate").value.trim() || "Сегодня", t = $("inTemp").value.trim();
+  const totKwh = lastResult.dKwh + lastResult.nKwh, totRub = lastResult.dRub + lastResult.nRub;
+  const txt = cfg.isGasMode
+    ? `Учёт котла (${dt}${t ? " | Улица: " + t + "°C" : ""}):\nИтого: ${totRub.toFixed(2)} ₽ (${totKwh.toFixed(2)} м³)\nСредняя нагрузка котла: ${lastResult.avg.toFixed(1)}%`
+    : `Учёт котла (${dt}${t ? " | Улица: " + t + "°C" : ""}):\nИтого: ${totRub.toFixed(2)} ₽ (${totKwh.toFixed(2)} кВт·ч)\nДень: ${lastResult.dRub.toFixed(2)} ₽ | Ночь: ${lastResult.nRub.toFixed(2)} ₽\nСредняя нагрузка котла: ${lastResult.avg.toFixed(1)}%`;
+  navigator.clipboard?.writeText(txt); alert("Отчёт скопирован");
+}
+
+function fmtDate(d) { return String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + d.getFullYear(); }
