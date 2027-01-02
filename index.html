@@ -17,7 +17,7 @@
     --gold: #F3C55B; --flame: #FF7043; --cyan: #4DD0E1;
     --dark: #0D1415; --muted: #839FA3; --red: #EF5350; --green: #69F0AE;
   }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body {
     margin: 0; background: var(--bg); color: #fff;
     padding: calc(14px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
@@ -41,7 +41,7 @@
   }
   .capsule {
     display: flex; gap: 4px; padding: 4px; background: var(--card);
-    border: 1px solid var(--border); border-radius: 15px; height: 46px;
+    border: 1px solid var(--border); border-radius: 15px; height: 48px;
   }
   .seg-btn {
     flex: 1; border: none; border-radius: 11px; background: transparent;
@@ -50,7 +50,7 @@
   }
   .seg-btn.gold { background: linear-gradient(90deg, #F6D06F, #E3B13D); color: var(--dark); font-weight: 700; }
   .gear-btn {
-    width: 46px; height: 46px; border-radius: 15px; background: var(--card);
+    width: 48px; height: 48px; border-radius: 15px; background: var(--card);
     border: 1px solid var(--border); color: var(--gold); font-size: 18px;
     display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
   }
@@ -121,6 +121,31 @@
     box-shadow: 0 0 32px rgba(243,197,91,0.25);
   }
   .splash-ring img { width: 128px; height: 128px; border-radius: 50%; object-fit: cover; background: var(--bg); }
+  #assistantFab {
+    position: fixed; z-index: 90; width: 54px; height: 54px; border-radius: 50%;
+    background: linear-gradient(135deg, #172B2F, #0E1B1E);
+    border: 2px solid var(--gold); box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; cursor: grab; user-select: none; touch-action: none;
+  }
+  #assistantFab:active { cursor: grabbing; transform: scale(0.96); }
+  .chat-msg { padding: 10px 13px; border-radius: 15px; font-size: 13px; line-height: 1.45; max-width: 88%; white-space: pre-line; }
+  .chat-msg.bot { background: var(--tile); border: 1px solid var(--border); color: #E6EEF0; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .chat-msg.user { background: linear-gradient(90deg, #F6D06F, #E3B13D); color: var(--dark); font-weight: 600; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .chip-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .chip-scroll::-webkit-scrollbar { display: none; }
+  .chip-btn {
+    background: var(--tile); border: 1px solid var(--gold-border); color: var(--gold);
+    border-radius: 99px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+    white-space: nowrap; cursor: pointer; flex-shrink: 0;
+  }
+  .menu-pop {
+    position: absolute; right: 16px; top: 56px; background: var(--bg);
+    border: 1px solid var(--gold-border); border-radius: 14px; overflow: hidden;
+    z-index: 10; min-width: 210px; box-shadow: 0 10px 28px rgba(0,0,0,0.65);
+  }
+  .menu-pop div { padding: 11px 14px; font-size: 13px; cursor: pointer; color: #fff; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  .menu-pop div:last-child { border-bottom: none; }
 </style>
 </head>
 <body>
@@ -131,6 +156,7 @@
       <div style="font-size:11px;font-weight:700;color:var(--gold);letter-spacing:1.6px;margin-top:4px">ТЕЛЕМЕТРИЯ И КОНТРОЛЬ ЗАТРАТ</div>
     </div>
   </div>
+
   <div class="col">
     <div class="row between">
       <div>
@@ -153,27 +179,38 @@
       <div id="btnSwitchAcc" class="cyan-pill">Войти</div>
     </div>
 
-    <div class="row">
-      <div class="capsule" style="flex:1">
-        <button id="tab0" class="seg-btn gold" onclick="setTab(0)">Онлайн</button>
-        <button id="tab1" class="seg-btn" onclick="setTab(1)">По скриншоту</button>
-      </div>
-      <button id="btnGear" class="gear-btn" onclick="toggleSettings()">⚙</button>
-    </div>
-
-        <div id="onlineBox" class="col" style="gap:8px">
-      <div class="capsule" style="height:48px">
-        <button id="btnP0" class="seg-btn" onclick="loadZont(0)">Сегодня</button>
-        <button id="btnP1" class="seg-btn" onclick="loadZont(1)">Вчера</button>
-        <button id="btnP2" class="seg-btn" onclick="loadZont(2)">Неделя</button>
-        <button id="btnP3" class="seg-btn" onclick="loadZont(3)">Месяц</button>
+    <div id="onlineBox" class="col" style="gap:8px">
+      <div class="row">
+        <div class="capsule" style="flex:1">
+          <button id="btnP0" class="seg-btn" onclick="loadZont(0)">Сегодня</button>
+          <button id="btnP1" class="seg-btn" onclick="loadZont(1)">Вчера</button>
+          <button id="btnP2" class="seg-btn" onclick="loadZont(2)">Неделя</button>
+          <button id="btnP3" class="seg-btn" onclick="loadZont(3)">Месяц</button>
+        </div>
+        <button id="btnGear" class="gear-btn" onclick="toggleSettings()">⚙</button>
       </div>
       <div id="onlineErr" style="color:#FF8A80;font-size:12px;padding:0 4px" class="hidden"></div>
     </div>
 
-    <div id="scrBox" class="hidden">
-      <input id="fileInput" type="file" accept="image/*" class="hidden" onchange="handleImage(event)">
-      <button class="btn gold" style="width:100%;height:50px;font-size:14px" onclick="document.getElementById('fileInput').click()">Выбрать скриншот из галереи</button>
+    <div id="startupShowcase" class="col">
+      <div id="startStepsCard" class="card col" style="border-color:rgba(243,197,91,0.45);gap:8px">
+        <div style="font-weight:700;color:var(--gold);font-size:14px">🚀 Быстрый старт за 3 шага</div>
+        <div style="font-size:12.5px;color:#E6EEF0;line-height:1.45">
+          1. Нажмите «Войти» сверху и привяжите контроллер ZONT (котёл должен быть подключён по цифровой шине OpenTherm, E-BUS или Navien).<br>
+          2. Откройте «⚙» и проверьте мощность котла и тарифы.<br>
+          3. Выберите период «Сегодня», «Вчера», «Неделя» или «Месяц».
+        </div>
+      </div>
+
+      <div class="card col" style="gap:6px">
+        <div id="startSpecTitle" style="font-weight:700;color:#fff;font-size:14px">⚡ Профиль электрокотла</div>
+        <div id="startSpecText" style="font-size:12.5px;color:var(--muted);line-height:1.45">Мощность: — кВт • Тарифы: — • КПД: 1.0</div>
+      </div>
+
+      <div class="card col" style="gap:6px">
+        <div style="font-weight:700;color:var(--gold);font-size:13.5px">💡 Совет по экономии и точности</div>
+        <div id="startTipText" style="font-size:12.5px;color:#D6E4E7;line-height:1.45"></div>
+      </div>
     </div>
 
     <div id="resCard" class="card bento-main col hidden" style="align-items:center">
@@ -196,8 +233,6 @@
       </div>
 
       <div id="resForecast" class="forecast-box tnum hidden"></div>
-      
-
       <div id="dnSplit" class="col" style="width:100%;gap:10px">
         <div class="grid2">
           <div class="tile">
@@ -228,8 +263,6 @@
       </div>
     </div>
 
-    <canvas id="scrCanvas" class="hidden" style="width:100%;height:140px;border-radius:14px"></canvas>
-
     <div id="historyCard" class="card col hidden">
       <div class="row between">
         <div style="font-weight:700;color:var(--gold);font-size:14px">История по дням</div>
@@ -238,9 +271,43 @@
       <div id="historyList" class="col"></div>
     </div>
 
-    <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:4px">Версия приложения: 2.1</div>
-
+    <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:4px">Версия приложения: 2.2</div>
   </div>
+
+  <div id="assistantFab" title="Помощник">👩🏻‍💻</div>
+
+  <div id="modalAssistant" class="modal-bg hidden" onclick="closeAssistantChat()">
+    <div class="modal col" style="position:relative;gap:10px" onclick="event.stopPropagation()">
+      <div class="row between">
+        <div class="row" style="gap:10px">
+          <div id="asstAvatar" style="width:38px;height:38px;border-radius:50%;background:var(--tile);border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:20px">👩🏻‍💻</div>
+          <div>
+            <div id="asstName" style="font-weight:700;font-size:15px">Ника</div>
+            <div id="asstRole" style="font-size:11px;color:var(--gold)">Помощник по настройке</div>
+          </div>
+        </div>
+        <div class="row" style="gap:6px">
+          <button class="circle-btn" style="width:34px;height:34px;font-size:14px" onclick="toggleAssistantMenu()">•••</button>
+          <button class="circle-btn" style="width:34px;height:34px;font-size:14px" onclick="closeAssistantChat()">✕</button>
+        </div>
+      </div>
+
+      <div id="assistantMenu" class="menu-pop hidden">
+        <div id="menuSwitchPersona" onclick="switchAssistantPersona()">👨🏻‍🔧 Сменить на Евгения</div>
+        <div onclick="clearAssistantHistory()">🧹 Очистить чат</div>
+        <div style="color:#FF8A80" onclick="hideAssistant()">🙈 Скрыть помощника</div>
+      </div>
+
+      <div id="chatMessages" class="col" style="max-height:46vh;overflow-y:auto;gap:8px;padding:4px 2px"></div>
+      <div id="chatChips" class="chip-scroll"></div>
+
+      <div class="row" style="gap:6px">
+        <input id="inChatMsg" type="text" placeholder="Задайте вопрос..." onkeydown="if(event.key==='Enter')sendAssistantMsg()">
+        <button class="btn gold" style="flex:0 0 46px;padding:0" onclick="sendAssistantMsg()">➤</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modalWelcome" class="modal-bg hidden">
     <div class="modal col">
       <div style="font-weight:700;font-size:18px;text-align:center">Добро пожаловать<br>в «УЧЁТ КОТЛА»</div>
@@ -249,6 +316,7 @@
       <button class="btn gold" onclick="acceptWelcome()">Понятно, продолжить</button>
     </div>
   </div>
+
   <div id="modalSetup" class="modal-bg hidden" onclick="closeModal('modalSetup')">
     <div class="modal col" onclick="event.stopPropagation()">
       <div style="font-weight:700;font-size:18px">Укажите параметры котла</div>
@@ -276,18 +344,16 @@
       </div>
     </div>
   </div>
-
-      <div id="modalSettings" class="modal-bg hidden" onclick="tryCloseSettingsModal()">
+  <div id="modalSettings" class="modal-bg hidden" onclick="tryCloseSettingsModal()">
     <div class="modal col" onclick="event.stopPropagation()">
       <div style="font-weight:700;font-size:18px">Настройки котла и тарифов</div>
       <div class="capsule" style="height:42px;background:var(--bg)">
         <button id="modeBtnElec" class="seg-btn gold" onclick="setFuelMode(false)">⚡&#xFE0E; Электричество</button>
         <button id="modeBtnGas" class="seg-btn" onclick="setFuelMode(true)">🔥 Газ</button>
       </div>
-
       <div id="elecFields" class="col" style="gap:10px">
         <div class="grid2">
-          <div><label>Мощность, кВт</label><input id="inKw" type="text" inputmode="decimal" placeholder="Напр. 14.0" oninput="markSettingsDirty()"></div>
+          <div><label>Мощность котла, кВт</label><input id="inKw" type="text" inputmode="decimal" placeholder="Напр. 14.0" oninput="markSettingsDirty()"></div>
           <div><label>Поправка КПД</label><input id="inKpd" type="text" inputmode="decimal" placeholder="Напр. 1.0" oninput="markSettingsDirty()"></div>
         </div>
         <div style="font-size:11px;color:var(--muted)">Тарифы: заполните День+Ночь ИЛИ только Общ.</div>
@@ -297,26 +363,16 @@
           <div><label>📟 Общ. ₽</label><input id="inSingleTar" type="text" inputmode="decimal" placeholder="4.90" oninput="markSettingsDirty()"></div>
         </div>
       </div>
-
       <div id="gasFields" class="grid2 hidden">
         <div><label>Расход, м³/ч</label><input id="inGasFlow" type="text" inputmode="decimal" placeholder="Напр. 2.70" oninput="markSettingsDirty()"></div>
         <div><label>🔥 Тариф ₽/м³</label><input id="inGasTariff" type="text" inputmode="decimal" placeholder="Напр. 7.50" oninput="markSettingsDirty()"></div>
       </div>
-
-      <div id="topPctWrap" class="hidden">
-        <label>Макс. шкалы скрина %</label>
-        <input id="inTopPct" type="text" inputmode="decimal" placeholder="100" oninput="markSettingsDirty()">
-      </div>
-
       <div class="col" style="gap:6px">
-        <div>
-          <label>Город (для автопогоды)</label>
-          <input id="inCity" type="text" placeholder="Напр. Горный Щит" oninput="markSettingsDirty();onCityInput(this.value)">
-        </div>
+        <div><label>Город (для автопогоды)</label><input id="inCity" type="text" placeholder="Напр. Екатеринбург" oninput="markSettingsDirty();onCityInput(this.value)"></div>
         <div id="citySavedHint" style="color:var(--green);font-size:12px;font-weight:600" class="hidden">✓ Город выбран и сохранён</div>
         <div id="citySuggestions" class="col hidden" style="gap:0;background:var(--bg);border:1px solid var(--gold-border);border-radius:12px;overflow:hidden"></div>
       </div>
-
+      <button id="btnRestoreAssistant" class="btn hidden" style="border-color:var(--gold-border);color:var(--gold)" onclick="restoreAssistant()">💬 Вернуть помощника на экран</button>
       <button class="btn gold" onclick="applyAndCloseSettings()">Готово</button>
     </div>
   </div>
@@ -338,22 +394,12 @@
       <div style="font-size:13px;color:#E6EEF0;line-height:1.5;text-align:left">
         <b style="color:var(--gold)">🚀 Быстрый старт за 3 шага</b><br>
         1. Нажмите «Подключить контроллер» («Войти») и авторизуйтесь.<br>
-        2. Нажмите <b>⚙</b> — откроется окно настроек, где сверху выбирается тип котла: <b>«⚡&#xFE0E; Электричество»</b> или <b>«🔥 Газ»</b> (выбор запоминается автоматически).<br>
+        2. Нажмите <b>⚙</b> справа от кнопок периодов — выберите <b>«⚡&#xFE0E; Электричество»</b> или <b>«🔥 Газ»</b>, укажите мощность и тарифы.<br>
         3. Нажмите <b>«Сегодня»</b> (или «Вчера / Неделя / Месяц») — расчёт появится сразу.<br><br>
-        <b style="color:var(--gold)">📊 Что означает каждый блок на экране</b><br>
-        • <b>Кольцо слева (0%–100%)</b> — живой индикатор мощности: при работе показывает потребление (<b>кВт</b> или <b>м³/ч</b>), в паузе — <b>«Нагрев выключен»</b>. Справа кнопка <b>«Сменить»</b>.<br>
-        • <b>Переключатель «Онлайн / По скриншоту» и кнопка «⚙»</b> — выбор источника данных и открытие окна настроек котла и города.<br>
-        • <b>Кнопки «Сегодня / Вчера / Неделя / Месяц»</b> — выбор периода (на «Месяце» появляется прогноз до конца месяца).<br>
-        • <b>Строка расхода («Текущий расход за день» / «Расход за период») и плитка «СРЕДНЯЯ НАГРУЗКА КОТЛА ЗА ПЕРИОД»</b> — потраченная энергия/газ и средневзвешенная нагрузка за всё время (с учётом нагрева бойлера, радиаторов и всех пауз простоя).<br>
-        • <b>Плитки «☀️ ДЕНЬ 07–23» и «🌙 НОЧЬ 23–07»</b> — раздельный подсчёт затрат по дневному и ночному тарифу.<br><br>
-        <b style="color:var(--gold)">⚙ Автопогода и точная настройка</b><br>
-        • Начните вводить название города (от 2 букв) в окне <b>«⚙»</b> — появится список подсказок для автоматической подстановки уличной температуры.<br>
-        • При необходимости уточнить расчёт в 1–2% используйте поле <b>«Поправка КПД»</b>.<br><br>
         <b style="color:var(--gold)">❓ Частые вопросы (FAQ)</b><br>
-        • <b>Какова точность подсчёта?</b> В онлайн-режиме по цифровой шине точность составляет <b>97–99%</b>. Разница в 1–3% возможна из-за потребления циркуляционного насоса и электроники котла в паузах, а также напряжения в сети. При необходимости откалибровать расчёт до 99.5% можно через поле «Поправка КПД».<br>
-        • <b>Будет ли работать по «сухому контакту»?</b> Нет. В релейном режиме («сухой контакт») котёл не передаёт контроллеру ZONT процент модуляции. Необходима цифровая шина (OpenTherm, E-BUS, Navien и др.).<br><br>
-        <b style="color:var(--gold)">📱 Установка на экран iPhone</b><br>
-        Нажмите внизу Safari <b>«Поделиться» → «На экран „Домой“»</b>.
+        • <b>Точность:</b> по цифровой шине (OpenTherm, E-BUS, Navien) точность составляет <b>97–99%</b>; откалибровать до 99.5% можно полем «Поправка КПД».<br>
+        • <b>Сухой контакт:</b> не поддерживается (реле не передаёт процент модуляции).<br>
+        • <b>Установка на iPhone:</b> Safari → «Поделиться» → «На экран „Домой“».
       </div>
       <button class="btn gold" onclick="closeModal('modalHelp')">Понятно</button>
     </div>
@@ -363,9 +409,9 @@
     <div class="modal col" onclick="event.stopPropagation()">
       <div style="font-weight:700;font-size:18px">О программе</div>
       <div style="font-weight:700;font-size:15px">Учёт котла • Расчёт по модуляции</div>
-      <div style="color:var(--gold);font-weight:600;font-size:13px">Версия программы: 2.1 (Web / iOS)</div>
+      <div style="color:var(--gold);font-weight:600;font-size:13px">Версия программы: 2.2 (Web / iOS)</div>
       <div style="font-size:13px;color:#E6EEF0;line-height:1.5;text-align:left">Независимая утилита для онлайн-мониторинга и расчёта расхода электроэнергии (кВт·ч) и газа (м³), а также затрат в рублях по графику модуляции котла.</div>
-      <div class="warn-red"><b>ℹ Правовая информация</b><br>Приложение является независимой разработкой для личного некоммерческого использования и не связано с ООО «Микро Лайн» и ООО «Зонт Онлайн». Все упомянутые товарные знаки (включая ZONT и др.) принадлежат их законным правообладателям. Все расчёты носят справочный характер и не являются показаниями коммерческого прибора учёта. Учётные данные хранятся исключительно локально на устройстве пользователя.</div>
+      <div class="warn-red"><b>ℹ Правовая информация</b><br>Приложение является независимой разработкой для личного некоммерческого использования и не связано с ООО «Микро Лайн» и ООО «Зонт Онлайн». Расчёты носят справочный характер; данные хранятся локально на устройстве.</div>
       <a class="btn" style="background:#fff;color:var(--dark);text-decoration:none" href="https://yandex.ru" target="_blank">✉ Обратная связь / Предложить идею</a>
       <button class="btn gold" onclick="closeModal('modalAbout')">Закрыть</button>
     </div>
